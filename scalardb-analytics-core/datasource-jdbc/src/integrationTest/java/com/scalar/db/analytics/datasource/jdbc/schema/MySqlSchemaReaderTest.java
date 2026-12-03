@@ -133,7 +133,7 @@ class MySqlSchemaReaderTest extends JdbcSchemaReaderWithDefaultDatabaseTestBase 
   }
 
   @Override
-  protected JdbcSchemaReader getSchemaResolverWithDefaultDatabase() {
+  protected JdbcSchemaReader getSchemaReaderWithDefaultDatabase() {
     Properties properties = new Properties();
     properties.put("user", container.getUsername());
     properties.put("password", container.getPassword());

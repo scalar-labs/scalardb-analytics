@@ -91,10 +91,10 @@ public class SnowflakeSchemaReaderTest extends JdbcSchemaReaderWithDefaultDataba
   protected JdbcSchemaReader getDefaultSchemaReader() {
     // Resolve only the namespaces related to this test to avoid conflicting with other parallel
     // integration tests run
-    JdbcSchemaReaderOption resolverOption =
+    JdbcSchemaReaderOption readerOption =
         JdbcSchemaReaderOption.builder().namespacesToResolve(getAllNamespaces()).build();
     return SnowflakeSchemaReader.open(
-        DUMMY_SOURCE_ID, snowflakeEnv.getSnowflake(), resolverOption, null);
+        DUMMY_SOURCE_ID, snowflakeEnv.getSnowflake(), readerOption, null);
   }
 
   @Override
@@ -196,7 +196,7 @@ public class SnowflakeSchemaReaderTest extends JdbcSchemaReaderWithDefaultDataba
   }
 
   @Override
-  protected JdbcSchemaReader getSchemaResolverWithDefaultDatabase() {
+  protected JdbcSchemaReader getSchemaReaderWithDefaultDatabase() {
     return SnowflakeSchemaReader.open(
         DUMMY_SOURCE_ID,
         dataSource.getJdbcUrl(),

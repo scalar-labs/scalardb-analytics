@@ -110,7 +110,7 @@ class SqlServerSchemaReaderTest extends JdbcSchemaReaderWithDefaultDatabaseTestB
   }
 
   @Override
-  protected JdbcSchemaReader getSchemaResolverWithDefaultDatabase() {
+  protected JdbcSchemaReader getSchemaReaderWithDefaultDatabase() {
     Properties properties = new Properties();
     properties.put("user", container.getUsername());
     properties.put("password", container.getPassword());

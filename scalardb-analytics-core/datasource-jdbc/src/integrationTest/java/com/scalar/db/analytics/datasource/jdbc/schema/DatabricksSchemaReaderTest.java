@@ -96,10 +96,10 @@ public class DatabricksSchemaReaderTest extends JdbcSchemaReaderWithDefaultDatab
   protected JdbcSchemaReader getDefaultSchemaReader() {
     // Resolve only the namespaces related to this test to avoid conflicting with other parallel
     // integration tests run
-    JdbcSchemaReaderOption resolverOption =
+    JdbcSchemaReaderOption readerOption =
         JdbcSchemaReaderOption.builder().namespacesToResolve(getAllNamespaces()).build();
     return DatabricksSchemaReader.open(
-        DUMMY_SOURCE_ID, databricksEnv.getDatabricks(), resolverOption, null);
+        DUMMY_SOURCE_ID, databricksEnv.getDatabricks(), readerOption, null);
   }
 
   @Override
@@ -180,7 +180,7 @@ public class DatabricksSchemaReaderTest extends JdbcSchemaReaderWithDefaultDatab
   }
 
   @Override
-  protected JdbcSchemaReader getSchemaResolverWithDefaultDatabase() {
+  protected JdbcSchemaReader getSchemaReaderWithDefaultDatabase() {
     return DatabricksSchemaReader.open(
         DUMMY_SOURCE_ID,
         dataSource.getJdbcUrl(),

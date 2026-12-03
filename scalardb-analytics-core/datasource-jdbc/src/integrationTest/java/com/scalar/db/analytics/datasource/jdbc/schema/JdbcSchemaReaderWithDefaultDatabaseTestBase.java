@@ -20,7 +20,7 @@ public abstract class JdbcSchemaReaderWithDefaultDatabaseTestBase extends JdbcSc
   @SuppressWarnings({"NotNullFieldNotInitialized", "NullAway.Init"})
   private ResolvedSchema resolvedSchemaWithDefaultDatabase;
 
-  protected abstract JdbcSchemaReader getSchemaResolverWithDefaultDatabase();
+  protected abstract JdbcSchemaReader getSchemaReaderWithDefaultDatabase();
 
   protected abstract ImmutableSet<List<String>> getAllNamespacesOfDefaultDatabase();
 
@@ -28,7 +28,7 @@ public abstract class JdbcSchemaReaderWithDefaultDatabaseTestBase extends JdbcSc
 
   protected @Override void beforeAllCommon() {
     super.beforeAllCommon();
-    try (JdbcSchemaReader schemaReader = getSchemaResolverWithDefaultDatabase()) {
+    try (JdbcSchemaReader schemaReader = getSchemaReaderWithDefaultDatabase()) {
       resolvedSchemaWithDefaultDatabase = schemaReader.read();
     }
   }
