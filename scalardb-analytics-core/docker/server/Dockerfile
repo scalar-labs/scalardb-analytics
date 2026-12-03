@@ -8,7 +8,7 @@ FROM ghcr.io/grpc-ecosystem/grpc-health-probe:v0.4.63@sha256:1d6cc5716f1c80cbcf9
 # Build stage
 # You can see sha256 hash in the following page:
 # - https://hub.docker.com/_/eclipse-temurin/tags
-FROM eclipse-temurin:25.0.5_8-jdk-resolute@sha256:1ba05eab8e59bad9cbc9c6294b5c4a1d71150cfd00a5cdf04e67bb36a0a10916 AS builder
+FROM eclipse-temurin:25.0.5.1_2-jdk-resolute@sha256:cc29fcc9d85b743118f2dd9fa5cffd7233809580c8aa4d379f021e0cac5bf524 AS builder
 
 WORKDIR /workspace
 
@@ -26,7 +26,7 @@ RUN --mount=type=secret,id=gpr_username \
 # Runtime stage
 # You can see sha256 hash in the following page:
 # - https://hub.docker.com/_/eclipse-temurin/tags
-FROM eclipse-temurin:25.0.5_8-jdk-resolute@sha256:1ba05eab8e59bad9cbc9c6294b5c4a1d71150cfd00a5cdf04e67bb36a0a10916
+FROM eclipse-temurin:25.0.5.1_2-jdk-resolute@sha256:cc29fcc9d85b743118f2dd9fa5cffd7233809580c8aa4d379f021e0cac5bf524
 
 LABEL org.opencontainers.image.licenses="Apache-2.0"
 
