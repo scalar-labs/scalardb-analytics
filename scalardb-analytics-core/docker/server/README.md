@@ -18,7 +18,7 @@ Provide a GitHub user and a token with the `read:packages` scope that can read t
 
 #### Option 1: Using `~/.gradle/gradle.properties` (Recommended for local development)
 
-If you already have Gradle credentials configured, the Makefile will automatically use them:
+If you already have Gradle credentials configured, the Makefile will automatically use them. This option works only with the Makefile:
 
 ```properties
 # ~/.gradle/gradle.properties
@@ -85,7 +85,7 @@ docker build -f docker/server/Dockerfile \
   -t scalardb-analytics-server:latest .
 ```
 
-The `--secret` options pass the credentials described in [Credentials for ScalarDB SQL (temporary)](#credentials-for-scalardb-sql-temporary).
+The `--secret` options read the credentials from the `GPR_USERNAME` and `GPR_PASSWORD` environment variables only, so set them as in [Option 2](#option-2-using-environment-variables) of [Credentials for ScalarDB SQL (temporary)](#credentials-for-scalardb-sql-temporary). Unlike the Makefile, this command does not read `~/.gradle/gradle.properties`.
 
 ## Usage
 
