@@ -18,7 +18,8 @@ to add context or decide something based on the error; otherwise it propagates u
 - **It matches where errors are handled**: on the server, `ExceptionHandlingInterceptor` is the one
   place that converts errors into gRPC status codes. Intermediate layers have no error-handling
   responsibility for most failures.
-- **Consistency with ScalarDB**: ScalarDB also uses unchecked exceptions for its error model.
+- **Consistency with ScalarDB SQL**: ScalarDB SQL also uses an unchecked exception,
+  `SqlException`, for its error model.
 
 ## Alternatives
 

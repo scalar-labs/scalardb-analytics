@@ -64,9 +64,10 @@ api           models, error codes, and codecs shared with clients
   ScalarDB. ScalarDB has no foreign keys or cascading deletes, so use cases enforce referential
   integrity themselves.
 
-Use cases own authorization: each operation checks the caller's permissions before it touches
-metadata, and list operations filter their results the same way. The gRPC layer only translates
-messages and errors.
+Use cases own authorization: each operation checks the caller's permissions before it returns
+protected results or makes a change, and list operations filter their results the same way. An
+operation may read the resource and its ancestors first, because the check needs them to know
+which permissions apply. The gRPC layer only translates messages and errors.
 
 ## Clients
 
@@ -96,11 +97,13 @@ several Spark and Scala versions; see the [Spark module README](../scalardb-anal
 2. The SDK attaches the access token and calls `DataSourceService.Register`.
 3. The authentication interceptor validates the token
    (see [Authentication](authentication.md)).
-4. The use case checks that the caller holds `CATALOG_WRITE` or `CATALOG_ADMIN` on the catalog
+4. The gRPC service decodes the payload into a provider object through the request mapper and
+   calls the use case.
+5. The use case checks that the caller holds `CATALOG_WRITE` or `CATALOG_ADMIN` on the catalog
    (see [Authorization](authorization.md)).
-5. The data source service decodes the payload, connects to the source to discover its namespaces,
-   tables, and columns (or uses the supplied schema), and stores everything in one transaction.
-6. Any failure surfaces as an `AnalyticsException` that the server encodes into the gRPC status
+6. The data source service connects to the source to discover its namespaces, tables, and columns
+   (or uses the supplied schema), and stores everything in one transaction.
+7. Any failure surfaces as an `AnalyticsException` that the server encodes into the gRPC status
    and the SDK decodes again (see [Error handling](error-handling.md)).
 
 ## Architectural units

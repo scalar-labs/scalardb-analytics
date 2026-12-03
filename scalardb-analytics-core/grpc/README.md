@@ -22,7 +22,8 @@ idempotent, see the [developer documentation](../../docs/architecture.md).
 - Mappers share `MapStructConfig` and convert UUIDs through `UuidMapper`. Enum mappers handle the
   protobuf `UNSPECIFIED` and `UNRECOGNIZED` values explicitly.
 - `@IgnoreProtobufBuilderDefaults` and `@IgnoreProtobufDefaults` group the builder-generated
-  properties that mappers must ignore, such as `*Bytes` fields and `mergeFrom`.
+  properties that mappers must ignore, such as `mergeFrom`. Mappers still ignore the `*Bytes`
+  properties of string fields explicitly.
 
 ## Build
 
