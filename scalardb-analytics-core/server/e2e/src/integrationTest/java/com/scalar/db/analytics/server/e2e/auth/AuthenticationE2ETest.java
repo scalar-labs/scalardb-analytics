@@ -74,10 +74,12 @@ class AuthenticationE2ETest extends AuthE2ETestBase {
 
   @Test
   void invalidToken_shouldBeRejected() {
-    // Request with an invalid token should be rejected
+    // An invalid token for an existing user should be rejected. The user ID must be a real one so
+    // that the request reaches token validation instead of failing on the user ID format.
+    String userId = authenticateAdmin().getUserId();
     assertThatThrownBy(
             () ->
-                catalogStub("invalid-user-id", "invalid-token")
+                catalogStub(userId, "invalid-token")
                     .listAllCatalogs(ListAllCatalogsRequest.getDefaultInstance()))
         .isInstanceOf(StatusRuntimeException.class)
         .satisfies(
