@@ -52,7 +52,8 @@ or a role's permissions requires SUPERADMIN.
 ## Checking an operation
 
 `AuthorizationServiceImpl` in `service` implements the check, and each use case calls it before
-touching metadata:
+returning protected results or making a change. A use case may load the resource and its ancestors
+first to build the requirements:
 
 1. If the user holds SUPERADMIN, allow.
 2. For each declared requirement, if the resource is under
@@ -75,15 +76,19 @@ those privileges instead of its own entries for namespaces and tables of ScalarD
 | Namespace or table of a ScalarDB data source | ScalarDB Cluster privileges | Analytics entries |
 | Namespace or table of any other data source | Analytics entries | Analytics entries |
 
+Delegation replaces only the check on the namespace or table itself. Requirements on ancestors,
+such as `CATALOG_READ` for reading a table, are still evaluated against Analytics entries, so a
+user who holds such a permission is allowed without the ScalarDB privilege. SUPERADMIN bypasses the
+check as usual.
+
 For a delegated resource, `ScalarDbAuthorizationDelegateImpl` maps the user to their ScalarDB
 Cluster username through the user's link, then checks that the user holds `SELECT` on the ScalarDB
 namespace or table, using the ScalarDB Cluster token kept from the user's sign-in. Results are cached
-briefly per user and resource. A user without a ScalarDB Cluster identity is denied. If the server
-no longer holds the user's ScalarDB Cluster token, for example after a restart, the request fails
-with `SCALARDB_BACKEND_TOKEN_EXPIRED`, which requires the client to sign in again and so refreshes
-both tokens. Granting an Analytics permission
-on a delegated resource fails with `RESOURCE_UNDER_ACL_DELEGATION`, because the entry would never be
-evaluated.
+briefly per user and resource. For a user without a ScalarDB Cluster identity, the delegated check
+fails. If the server no longer holds the user's ScalarDB Cluster token, for example after a
+restart, the request fails with `SCALARDB_BACKEND_TOKEN_EXPIRED`, which requires the client to sign
+in again and so refreshes both tokens. Granting an Analytics permission on a delegated resource
+fails with `RESOURCE_UNDER_ACL_DELEGATION`, because the entry would never be evaluated.
 
 Why ScalarDB Cluster, rather than both systems, decides these resources is recorded in
 [design/delegate-scalardb-resource-authorization.md](design/delegate-scalardb-resource-authorization.md).

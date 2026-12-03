@@ -7,11 +7,17 @@ tables of ScalarDB data sources?
 
 ## Answer
 
-When `acl-delegation` is enabled in the ScalarDB Cluster backend settings, ScalarDB Cluster alone
-decides. For a namespace or table of a ScalarDB data source, Analytics checks that the user holds
-`SELECT` on the corresponding ScalarDB namespace or table and does not evaluate its own entries.
-Granting Analytics permissions on such resources is rejected. Catalogs, data sources, and resources
-of other data sources stay under Analytics authorization. Delegation is off unless enabled.
+When `acl-delegation` is enabled in the ScalarDB Cluster backend settings, ScalarDB Cluster decides
+the namespace and table permission checks for ScalarDB data sources. For a namespace or table of a
+ScalarDB data source, Analytics checks that the user holds `SELECT` on the corresponding ScalarDB
+namespace or table instead of evaluating its own entries on that resource. Granting Analytics
+permissions on such resources is rejected. Catalogs, data sources, and resources of other data
+sources stay under Analytics authorization. Delegation is off unless enabled.
+
+Delegation replaces only those namespace and table checks, not the whole authorization of an
+operation. An operation that also accepts a permission on an ancestor, such as `CATALOG_READ` for
+reading a table, still allows a user who holds that Analytics permission without the ScalarDB
+privilege, and SUPERADMIN bypasses the checks as for any other resource.
 
 The behavior of the check is described in
 [Authorization](../authorization.md#scalardb-cluster-delegation).
@@ -26,8 +32,9 @@ The behavior of the check is described in
 - **Permission mapping**: Analytics operations on these resources only read metadata and data, so
   ScalarDB `SELECT` is the privilege that corresponds to `NAMESPACE_READ` and `TABLE_READ`.
 - **Identity**: ScalarDB Cluster privileges belong to ScalarDB users, so only users linked to a
-  ScalarDB Cluster identity can hold them. A user without one cannot have the required privileges,
-  so the check denies access.
+  ScalarDB Cluster identity can hold them. For a user without one, the delegated namespace or table
+  check fails; the operation is still allowed if the user satisfies another of its requirements,
+  such as an Analytics permission on an ancestor.
 - **Opt-in**: delegation changes who controls access to existing resources, so operators must
   enable it knowingly.
 

@@ -7,13 +7,17 @@ provider type does not require changing a shared converter?
 
 ## Answer
 
-Each provider type has its own codec implementing `ProviderCodec<T>`, which only converts between a
+Each provider type has its own codec implementing `ProviderCodec<T>`, which converts between a
 JSON payload and that provider's class. A separate `ProviderCodecRegistry` owns the mapping from
 provider type names and classes to codecs, and `DataSourceProviderCodec` dispatches on the
 payload's `type` field through the registry.
 
-Codecs do not know their own type name, register themselves, or resolve `${file:...}` references.
-The registry is populated with the built-in providers when it is created.
+Each codec still validates the envelope for its own provider: it checks that the payload is an
+object whose `type` field names that provider, and that the JSON it produces carries the same
+`type`. The built-in codecs get this by passing their provider's `TYPE` to
+`JacksonizedProviderCodec`. Codecs do not register themselves or decide which codec handles a type
+name, and they do not resolve `${file:...}` references. The registry is populated with the built-in
+providers when it is created.
 
 ## Rationale
 
