@@ -14,6 +14,8 @@ import com.scalar.db.analytics.repository.RepositoryTransactionManager;
 import com.scalar.db.analytics.repository.TableRepository;
 import com.scalar.db.analytics.repository.authz.AccessControlEntryRepository;
 import com.scalar.db.analytics.repository.impl.spring.transaction.SpringDataJdbcTransactionContext;
+import com.scalar.db.analytics.schema.SchemaResolver;
+import com.scalar.db.analytics.server.datasource.DefaultSchemaResolver;
 import com.scalar.db.analytics.service.authz.AuthorizationService;
 import com.scalar.db.analytics.usecase.CatalogUseCase;
 import com.scalar.db.analytics.usecase.CatalogUseCaseImpl;
@@ -23,6 +25,7 @@ import com.scalar.db.analytics.usecase.NamespaceUseCase;
 import com.scalar.db.analytics.usecase.NamespaceUseCaseImpl;
 import com.scalar.db.analytics.usecase.TableUseCase;
 import com.scalar.db.analytics.usecase.TableUseCaseImpl;
+import java.util.Optional;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -42,7 +45,8 @@ public class UseCaseConfiguration {
       DataSourceNamespaceTableQueryService<SpringDataJdbcTransactionContext>
           dataSourceNamespaceTableQueryService,
       AccessControlEntryRepository<SpringDataJdbcTransactionContext> aceRepository,
-      AuthorizationService authorizationService) {
+      AuthorizationService authorizationService,
+      Optional<SchemaResolver> schemaResolver) {
     return new CatalogUseCaseImpl<>(
         catalogRepository,
         dataSourceRepository,
@@ -53,7 +57,8 @@ public class UseCaseConfiguration {
         dataSourceNamespaceQueryService,
         dataSourceNamespaceTableQueryService,
         aceRepository,
-        authorizationService);
+        authorizationService,
+        schemaResolverOrDefault(schemaResolver));
   }
 
   @Bean
@@ -69,7 +74,8 @@ public class UseCaseConfiguration {
       DataSourceNamespaceTableQueryService<SpringDataJdbcTransactionContext>
           dataSourceNamespaceTableQueryService,
       AccessControlEntryRepository<SpringDataJdbcTransactionContext> aceRepository,
-      AuthorizationService authorizationService) {
+      AuthorizationService authorizationService,
+      Optional<SchemaResolver> schemaResolver) {
     return new DataSourceUseCaseImpl<>(
         catalogRepository,
         dataSourceRepository,
@@ -80,7 +86,8 @@ public class UseCaseConfiguration {
         dataSourceNamespaceQueryService,
         dataSourceNamespaceTableQueryService,
         aceRepository,
-        authorizationService);
+        authorizationService,
+        schemaResolverOrDefault(schemaResolver));
   }
 
   @Bean
@@ -107,5 +114,13 @@ public class UseCaseConfiguration {
       AuthorizationService authorizationService) {
     return new TableUseCaseImpl<>(
         dataSourceNamespaceTableQueryService, repositoryTransactionManager, authorizationService);
+  }
+
+  /**
+   * Returns the declared {@link SchemaResolver} bean, or {@link DefaultSchemaResolver} when none is
+   * declared, so an environment that embeds the catalog can replace how schemas are resolved.
+   */
+  private static SchemaResolver schemaResolverOrDefault(Optional<SchemaResolver> schemaResolver) {
+    return schemaResolver.orElseGet(DefaultSchemaResolver::new);
   }
 }
