@@ -22,11 +22,12 @@ import com.scalar.db.analytics.repository.RepositoryTransactionContext;
 import com.scalar.db.analytics.repository.RepositoryTransactionManager;
 import com.scalar.db.analytics.repository.TableRepository;
 import com.scalar.db.analytics.repository.authz.AccessControlEntryRepository;
-import com.scalar.db.analytics.schema.InvalidSchemaMetadataException;
+import com.scalar.db.analytics.schema.SchemaResolver;
 import com.scalar.db.analytics.service.DataSourceService;
 import com.scalar.db.analytics.service.authz.AuthorizationService;
 import com.scalar.db.analytics.service.authz.PermissionRequirement;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -52,7 +53,8 @@ public class CatalogUseCaseImpl<T extends RepositoryTransactionContext> implemen
       DataSourceNamespaceQueryService<T> dataSourceNamespaceQueryService,
       DataSourceNamespaceTableQueryService<T> dataSourceNamespaceTableQueryService,
       AccessControlEntryRepository<T> aceRepository,
-      AuthorizationService authorizationService) {
+      AuthorizationService authorizationService,
+      SchemaResolver schemaResolver) {
     this.catalogRepository = catalogRepository;
     this.dataSourceQueryService = dataSourceQueryService;
     this.txManager = txManager;
@@ -67,7 +69,8 @@ public class CatalogUseCaseImpl<T extends RepositoryTransactionContext> implemen
             tableRepository,
             dataSourceNamespaceQueryService,
             dataSourceNamespaceTableQueryService,
-            aceRepository);
+            aceRepository,
+            schemaResolver);
   }
 
   @Override
@@ -136,11 +139,8 @@ public class CatalogUseCaseImpl<T extends RepositoryTransactionContext> implemen
             RegisterDataSourceRequest ds = dataSources.get(i);
             try {
               dataSourceService.registerDataSource(ctx, ds);
-            } catch (InvalidSchemaMetadataException e) {
-              throw DataSourceRegistrationErrors.withDataSourceIndex(
-                  DataSourceRegistrationErrors.invalidSchemaMetadata(ds, e), i);
             } catch (AnalyticsException e) {
-              throw DataSourceRegistrationErrors.withDataSourceIndex(e, i);
+              throw withDataSourceIndex(e, i);
             }
           }
 
@@ -219,5 +219,22 @@ public class CatalogUseCaseImpl<T extends RepositoryTransactionContext> implemen
         new PermissionRequirement(
             new ResourceRef(ResourceType.CATALOG, catalog.getId()),
             Set.of(Permission.CATALOG_ADMIN)));
+  }
+
+  /**
+   * Returns {@code e} with {@code data_source_index} added to its metadata: the 0-based index of
+   * the data source in a catalog initialization request, which tells the caller which entry failed.
+   *
+   * @param e the error of registering the data source
+   * @param index the index of the data source in the request
+   * @return the error to throw
+   */
+  private static AnalyticsException withDataSourceIndex(AnalyticsException e, int index) {
+    Map<String, String> metadata = new LinkedHashMap<>(e.getMetadata());
+    metadata.put("data_source_index", String.valueOf(index));
+    Throwable cause = e.getCause();
+    return cause == null
+        ? new AnalyticsException(e.getErrorCode(), metadata)
+        : new AnalyticsException(e.getErrorCode(), metadata, cause);
   }
 }

@@ -24,8 +24,7 @@ import com.scalar.db.analytics.repository.RepositoryTransactionContext;
 import com.scalar.db.analytics.repository.RepositoryTransactionManager;
 import com.scalar.db.analytics.repository.TableRepository;
 import com.scalar.db.analytics.repository.authz.AccessControlEntryRepository;
-import com.scalar.db.analytics.schema.InvalidSchemaMetadataException;
-import com.scalar.db.analytics.schema.SchemaResolverException;
+import com.scalar.db.analytics.schema.SchemaResolver;
 import com.scalar.db.analytics.service.DataSourceService;
 import com.scalar.db.analytics.service.authz.AuthorizationService;
 import com.scalar.db.analytics.service.authz.PermissionRequirement;
@@ -58,7 +57,8 @@ public class DataSourceUseCaseImpl<T extends RepositoryTransactionContext>
       DataSourceNamespaceQueryService<T> dataSourceNamespaceQueryService,
       DataSourceNamespaceTableQueryService<T> dataSourceNamespaceTableQueryService,
       AccessControlEntryRepository<T> aceRepository,
-      AuthorizationService authorizationService) {
+      AuthorizationService authorizationService,
+      SchemaResolver schemaResolver) {
     this.catalogRepository = catalogRepository;
     this.dataSourceRepository = dataSourceRepository;
     this.dataSourceQueryService = dataSourceQueryService;
@@ -75,7 +75,8 @@ public class DataSourceUseCaseImpl<T extends RepositoryTransactionContext>
             tableRepository,
             dataSourceNamespaceQueryService,
             dataSourceNamespaceTableQueryService,
-            aceRepository);
+            aceRepository,
+            schemaResolver);
   }
 
   @Override
@@ -122,34 +123,28 @@ public class DataSourceUseCaseImpl<T extends RepositoryTransactionContext>
 
   @Override
   public RegisterDataSourceResult register(UUID userId, RegisterDataSourceRequest request) {
-    try {
-      return txManager.withTransaction(
-          (ctx) -> {
-            Optional<Catalog> catalog = catalogRepository.findByName(ctx, request.getCatalogName());
-            if (catalog.isEmpty()) {
-              throw new AnalyticsException(
-                  AnalyticsErrorCode.CATALOG_NOT_FOUND,
-                  Map.of("catalog_name", request.getCatalogName()));
-            }
-            if (!authorizationService.authorize(
-                userId,
-                List.of(
-                    new PermissionRequirement(
-                        new ResourceRef(ResourceType.CATALOG, catalog.get().getId()),
-                        Set.of(Permission.CATALOG_WRITE, Permission.CATALOG_ADMIN))))) {
-              throw new AnalyticsException(
-                  AnalyticsErrorCode.ACCESS_DENIED,
-                  Map.of(
-                      "user_id", userId.toString(),
-                      "catalog_name", request.getCatalogName()));
-            }
-            return this.dataSourceService.registerDataSource(ctx, request);
-          });
-    } catch (InvalidSchemaMetadataException e) {
-      throw DataSourceRegistrationErrors.invalidSchemaMetadata(request, e);
-    } catch (SchemaResolverException e) {
-      throw new AnalyticsException(AnalyticsErrorCode.DATA_SOURCE_UNREACHABLE, e);
-    }
+    return txManager.withTransaction(
+        (ctx) -> {
+          Optional<Catalog> catalog = catalogRepository.findByName(ctx, request.getCatalogName());
+          if (catalog.isEmpty()) {
+            throw new AnalyticsException(
+                AnalyticsErrorCode.CATALOG_NOT_FOUND,
+                Map.of("catalog_name", request.getCatalogName()));
+          }
+          if (!authorizationService.authorize(
+              userId,
+              List.of(
+                  new PermissionRequirement(
+                      new ResourceRef(ResourceType.CATALOG, catalog.get().getId()),
+                      Set.of(Permission.CATALOG_WRITE, Permission.CATALOG_ADMIN))))) {
+            throw new AnalyticsException(
+                AnalyticsErrorCode.ACCESS_DENIED,
+                Map.of(
+                    "user_id", userId.toString(),
+                    "catalog_name", request.getCatalogName()));
+          }
+          return this.dataSourceService.registerDataSource(ctx, request);
+        });
   }
 
   @Override

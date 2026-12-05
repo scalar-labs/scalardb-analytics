@@ -21,9 +21,10 @@ import com.scalar.db.analytics.api.model.DataType;
 import com.scalar.db.analytics.api.model.Namespace;
 import com.scalar.db.analytics.api.model.RegisterDataSourceResult;
 import com.scalar.db.analytics.api.model.Table;
+import com.scalar.db.analytics.api.model.TableDetail;
 import com.scalar.db.analytics.api.model.TableInfo;
+import com.scalar.db.analytics.api.model.datasource.DataSourceProvider;
 import com.scalar.db.analytics.api.model.datasource.provider.DynamoDbProvider;
-import com.scalar.db.analytics.api.model.datasource.provider.ScalarDbProvider;
 import com.scalar.db.analytics.api.model.datasource.provider.rdbms.PostgreSql;
 import com.scalar.db.analytics.api.request.RegisterDataSourceRequest;
 import com.scalar.db.analytics.api.request.schema.ColumnSchema;
@@ -40,8 +41,12 @@ import com.scalar.db.analytics.repository.TableRepository;
 import com.scalar.db.analytics.repository.authz.AccessControlEntryRepository;
 import com.scalar.db.analytics.schema.InvalidDataSourceConfigurationException;
 import com.scalar.db.analytics.schema.InvalidSchemaMetadataException;
+import com.scalar.db.analytics.schema.ResolvedSchema;
 import com.scalar.db.analytics.schema.SchemaMetadataValidator;
+import com.scalar.db.analytics.schema.SchemaResolver;
 import com.scalar.db.analytics.schema.SchemaResolverException;
+import com.scalar.db.analytics.schema.SuppliedSchemaRejectedException;
+import com.scalar.db.analytics.schema.SuppliedSchemaRejectedException.Reason;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -76,6 +81,15 @@ class DataSourceServiceTest {
   private final RepositoryTransactionContext ctx = new RepositoryTransactionContext() {};
   private final UUID catalogId = UUID.randomUUID();
 
+  private static final PostgreSql POSTGRESQL =
+      PostgreSql.builder()
+          .host("localhost")
+          .port(5432)
+          .username("user")
+          .password("pass")
+          .database("db")
+          .build();
+
   @BeforeEach
   void setUp() {
     service =
@@ -86,11 +100,12 @@ class DataSourceServiceTest {
             tableRepository,
             namespaceQueryService,
             namespaceTableQueryService,
-            aceRepository);
+            aceRepository,
+            new SuppliedSchemaResolver());
   }
 
   @Test
-  void registerDataSource_withManualSchema_shouldPersistEntities() throws SchemaResolverException {
+  void registerDataSource_withManualSchema_shouldPersistEntities() {
     // Arrange
     DataSourceSchema schema = createSchema("ns", "tbl", "id");
     RegisterDataSourceRequest request =
@@ -117,7 +132,7 @@ class DataSourceServiceTest {
   }
 
   @Test
-  void registerDataSource_withManualSchemaContainingControlCharacter_shouldPersistNothing() {
+  void registerDataSource_withManualSchemaContainingControlCharacter_shouldThrowInvalidMetadata() {
     DataSourceSchema schema = createSchema("ns", "tbl", "id\u001b[2J");
     RegisterDataSourceRequest request =
         new RegisterDataSourceRequest(
@@ -131,10 +146,15 @@ class DataSourceServiceTest {
 
     assertThatThrownBy(() -> service.registerDataSource(ctx, request))
         .isInstanceOfSatisfying(
-            InvalidSchemaMetadataException.class,
-            e -> {
-              assertThat(e.getField()).isEqualTo(SchemaMetadataValidator.Field.COLUMN);
-              assertThat(e.getPath()).isEqualTo("\"ns\".\"tbl\".\"id\\u001b[2J\"");
+            AnalyticsException.class,
+            ex -> {
+              assertThat(ex.getErrorCode()).isEqualTo(AnalyticsErrorCode.INVALID_SCHEMA_METADATA);
+              assertThat(ex.getMetadata())
+                  .containsEntry("catalog_name", CATALOG_NAME)
+                  .containsEntry("data_source_name", DATA_SOURCE_NAME)
+                  .containsEntry("field", SchemaMetadataValidator.Field.COLUMN.label())
+                  .containsEntry("path", "\"ns\".\"tbl\".\"id\\u001b[2J\"");
+              assertThat(ex.getCause()).isInstanceOf(InvalidSchemaMetadataException.class);
             });
 
     verify(dataSourceRepository, never()).create(any(), any());
@@ -185,17 +205,14 @@ class DataSourceServiceTest {
   }
 
   @Test
-  void registerDataSource_manualProviderWithoutSchema_shouldThrowInvalidArgument()
-      throws Exception {
+  void registerDataSource_whenResolverRequiresSuppliedSchema_shouldThrowInvalidArgument() {
     RegisterDataSourceRequest request =
-        new RegisterDataSourceRequest(
-            CATALOG_NAME,
-            DATA_SOURCE_NAME,
-            DynamoDbProvider.builder().region("us-east-1").build(),
-            null);
-
-    when(catalogRepository.findByName(ctx, CATALOG_NAME))
-        .thenReturn(Optional.of(Catalog.of(catalogId, CATALOG_NAME)));
+        requestFor(DynamoDbProvider.builder().region("us-east-1").build());
+    DataSourceService<RepositoryTransactionContext> service =
+        serviceWith(
+            (dataSourceId, provider, schema) -> {
+              throw new SuppliedSchemaRejectedException(Reason.REQUIRED_FOR_PROVIDER, "required");
+            });
 
     assertThatThrownBy(() -> service.registerDataSource(ctx, request))
         .isInstanceOfSatisfying(
@@ -221,119 +238,14 @@ class DataSourceServiceTest {
   }
 
   @Test
-  void registerDataSource_scalarDbProviderWithConfigRejectedByScalarDb_shouldThrowInvalidArgument()
-      throws Exception {
-    // ScalarDB throws IllegalArgumentException for a storage it does not know. The real
-    // ScalarDbSchemaReader runs here, and fails before connecting to anything.
-    RegisterDataSourceRequest request =
-        new RegisterDataSourceRequest(
-            CATALOG_NAME,
-            DATA_SOURCE_NAME,
-            ScalarDbProvider.builder()
-                .configs(Map.of("scalar.db.storage", "no-such-storage"))
-                .build(),
-            null);
-
-    when(catalogRepository.findByName(ctx, CATALOG_NAME))
-        .thenReturn(Optional.of(Catalog.of(catalogId, CATALOG_NAME)));
-
-    assertThatThrownBy(() -> service.registerDataSource(ctx, request))
-        .isInstanceOfSatisfying(
-            AnalyticsException.class,
-            ex -> {
-              assertThat(ex.getErrorCode()).isEqualTo(AnalyticsErrorCode.INVALID_ARGUMENT);
-              assertThat(ex.getMetadata())
-                  .isEqualTo(
-                      Map.of(
-                          "field",
-                          "provider_payload_json",
-                          "reason",
-                          "invalid_configuration",
-                          "catalog_name",
-                          CATALOG_NAME,
-                          "data_source_name",
-                          DATA_SOURCE_NAME,
-                          "provider_type",
-                          ScalarDbProvider.TYPE));
-              assertThat(ex.getCause())
-                  .isInstanceOf(InvalidDataSourceConfigurationException.class)
-                  .hasCauseInstanceOf(IllegalArgumentException.class);
-              // The library's message is logged through the cause, not returned to the caller.
-              assertThat(ex.getMessage()).doesNotContain("no-such-storage");
+  void registerDataSource_whenResolverRefusesSuppliedSchema_shouldThrowInvalidArgument() {
+    RegisterDataSourceRequest request = requestFor(POSTGRESQL);
+    DataSourceService<RepositoryTransactionContext> service =
+        serviceWith(
+            (dataSourceId, provider, schema) -> {
+              throw new SuppliedSchemaRejectedException(
+                  Reason.NOT_ALLOWED_FOR_PROVIDER, "not allowed");
             });
-
-    verify(dataSourceRepository, never()).create(any(), any());
-  }
-
-  @Test
-  void registerDataSource_scalarDbProviderWithNonNumericProperty_shouldThrowInvalidArgument()
-      throws Exception {
-    // ScalarDB throws IllegalArgumentException for a property that must be a number. The JDBC
-    // storage validates its configuration before opening any connection.
-    RegisterDataSourceRequest request =
-        new RegisterDataSourceRequest(
-            CATALOG_NAME,
-            DATA_SOURCE_NAME,
-            ScalarDbProvider.builder()
-                .configs(
-                    Map.of(
-                        "scalar.db.storage",
-                        "jdbc",
-                        "scalar.db.contact_points",
-                        "jdbc:postgresql://127.0.0.1:1/db",
-                        "scalar.db.jdbc.connection_pool.min_idle",
-                        "not-a-number"))
-                .build(),
-            null);
-
-    when(catalogRepository.findByName(ctx, CATALOG_NAME))
-        .thenReturn(Optional.of(Catalog.of(catalogId, CATALOG_NAME)));
-
-    assertThatThrownBy(() -> service.registerDataSource(ctx, request))
-        .isInstanceOfSatisfying(
-            AnalyticsException.class,
-            ex -> {
-              assertThat(ex.getErrorCode()).isEqualTo(AnalyticsErrorCode.INVALID_ARGUMENT);
-              assertThat(ex.getMetadata())
-                  .isEqualTo(
-                      Map.of(
-                          "field",
-                          "provider_payload_json",
-                          "reason",
-                          "invalid_configuration",
-                          "catalog_name",
-                          CATALOG_NAME,
-                          "data_source_name",
-                          DATA_SOURCE_NAME,
-                          "provider_type",
-                          ScalarDbProvider.TYPE));
-              assertThat(ex.getCause())
-                  .isInstanceOf(InvalidDataSourceConfigurationException.class)
-                  .hasCauseInstanceOf(IllegalArgumentException.class);
-              assertThat(ex.getMessage()).doesNotContain("not-a-number");
-            });
-
-    verify(dataSourceRepository, never()).create(any(), any());
-  }
-
-  @Test
-  void registerDataSource_autoProviderWithSchema_shouldThrowInvalidArgument() throws Exception {
-    DataSourceSchema schema = createSchema("ns", "tbl", "id");
-    RegisterDataSourceRequest request =
-        new RegisterDataSourceRequest(
-            CATALOG_NAME,
-            DATA_SOURCE_NAME,
-            PostgreSql.builder()
-                .host("localhost")
-                .port(5432)
-                .username("user")
-                .password("pass")
-                .database("db")
-                .build(),
-            schema);
-
-    when(catalogRepository.findByName(ctx, CATALOG_NAME))
-        .thenReturn(Optional.of(Catalog.of(catalogId, CATALOG_NAME)));
 
     assertThatThrownBy(() -> service.registerDataSource(ctx, request))
         .isInstanceOfSatisfying(
@@ -356,6 +268,82 @@ class DataSourceServiceTest {
             });
 
     verify(dataSourceRepository, never()).create(any(), any());
+  }
+
+  @Test
+  void registerDataSource_whenResolverRejectsConfiguration_shouldThrowInvalidArgument() {
+    RegisterDataSourceRequest request = requestFor(POSTGRESQL);
+    DataSourceService<RepositoryTransactionContext> service =
+        serviceWith(
+            (dataSourceId, provider, schema) -> {
+              throw new InvalidDataSourceConfigurationException(
+                  "Invalid configuration",
+                  new IllegalArgumentException("password=secret is invalid"));
+            });
+
+    assertThatThrownBy(() -> service.registerDataSource(ctx, request))
+        .isInstanceOfSatisfying(
+            AnalyticsException.class,
+            ex -> {
+              assertThat(ex.getErrorCode()).isEqualTo(AnalyticsErrorCode.INVALID_ARGUMENT);
+              assertThat(ex.getMetadata())
+                  .isEqualTo(
+                      Map.of(
+                          "field",
+                          "provider_payload_json",
+                          "reason",
+                          "invalid_configuration",
+                          "catalog_name",
+                          CATALOG_NAME,
+                          "data_source_name",
+                          DATA_SOURCE_NAME,
+                          "provider_type",
+                          PostgreSql.TYPE));
+              assertThat(ex.getCause())
+                  .isInstanceOf(InvalidDataSourceConfigurationException.class)
+                  .hasCauseInstanceOf(IllegalArgumentException.class);
+              // The library's message is logged through the cause, not returned to the caller.
+              assertThat(ex.getMessage()).doesNotContain("secret");
+            });
+
+    verify(dataSourceRepository, never()).create(any(), any());
+  }
+
+  @Test
+  void registerDataSource_whenResolverCannotReadSource_shouldThrowDataSourceUnreachable() {
+    RegisterDataSourceRequest request = requestFor(POSTGRESQL);
+    DataSourceService<RepositoryTransactionContext> service =
+        serviceWith(
+            (dataSourceId, provider, schema) -> {
+              throw new SchemaResolverException("Connection refused");
+            });
+
+    assertThatThrownBy(() -> service.registerDataSource(ctx, request))
+        .isInstanceOfSatisfying(
+            AnalyticsException.class,
+            ex -> {
+              assertThat(ex.getErrorCode()).isEqualTo(AnalyticsErrorCode.DATA_SOURCE_UNREACHABLE);
+              assertThat(ex.getCause()).isInstanceOf(SchemaResolverException.class);
+            });
+
+    verify(dataSourceRepository, never()).create(any(), any());
+  }
+
+  @Test
+  void registerDataSource_withSchemaFromResolver_shouldPersistWhatResolverReturns() {
+    // The environment resolves the schema without a supplied one and without connecting.
+    RegisterDataSourceRequest request = requestFor(POSTGRESQL);
+    DataSourceService<RepositoryTransactionContext> service =
+        serviceWith(
+            (dataSourceId, provider, schema) ->
+                ResolvedSchema.fromSupplied(dataSourceId, createSchema("public", "orders", "id")));
+
+    RegisterDataSourceResult result = service.registerDataSource(ctx, request);
+
+    ArgumentCaptor<TableDetail> captor = ArgumentCaptor.forClass(TableDetail.class);
+    verify(tableRepository).create(any(), captor.capture());
+    assertThat(captor.getValue().getInfo().getName()).isEqualTo("orders");
+    assertThat(result.getDataSource().getProvider()).isEqualTo(POSTGRESQL);
   }
 
   @Test
@@ -393,6 +381,24 @@ class DataSourceServiceTest {
     verify(tableRepository).deleteById(ctx, tableId);
     verify(namespaceRepository).deleteById(ctx, namespaceId);
     verify(dataSourceRepository).deleteById(ctx, dataSourceId);
+  }
+
+  private DataSourceService<RepositoryTransactionContext> serviceWith(SchemaResolver resolver) {
+    when(catalogRepository.findByName(ctx, CATALOG_NAME))
+        .thenReturn(Optional.of(Catalog.of(catalogId, CATALOG_NAME)));
+    return new DataSourceService<>(
+        catalogRepository,
+        dataSourceRepository,
+        namespaceRepository,
+        tableRepository,
+        namespaceQueryService,
+        namespaceTableQueryService,
+        aceRepository,
+        resolver);
+  }
+
+  private static RegisterDataSourceRequest requestFor(DataSourceProvider provider) {
+    return new RegisterDataSourceRequest(CATALOG_NAME, DATA_SOURCE_NAME, provider, null);
   }
 
   private static DataSourceSchema createSchema(String namespace, String table, String column) {
