@@ -5,7 +5,6 @@
 package com.scalar.db.analytics.usecase;
 
 import com.scalar.db.analytics.api.model.Catalog;
-import com.scalar.db.analytics.api.request.RegisterDataSourceRequest;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -18,18 +17,6 @@ public interface CatalogUseCase {
   Optional<Catalog> describeCatalogById(UUID userId, UUID catalogId);
 
   List<Catalog> listAllCatalogs(UUID userId);
-
-  /**
-   * Initializes a catalog with the given data sources. If the catalog already exists, it returns an
-   * empty Optional.
-   *
-   * @param userId the authenticated user ID
-   * @param catalogName the name of the catalog to be initialized
-   * @param dataSources the list of data sources to be registered
-   * @return the initialized catalog, or an empty Optional if the catalog already exists
-   */
-  Optional<Catalog> initializeCatalog(
-      UUID userId, String catalogName, List<RegisterDataSourceRequest> dataSources);
 
   /**
    * Deletes a catalog by name.
