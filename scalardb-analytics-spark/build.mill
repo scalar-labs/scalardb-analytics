@@ -1,5 +1,5 @@
 //| mill-version: 1.0.6
-//| mill-jvm-version: temurin:17
+//| mill-jvm-version: temurin:21
 //| mvnDeps: ["com.goyeau::mill-scalafix::0.6.0"]
 
 /*
@@ -178,6 +178,9 @@ trait BaseModule extends ScalaModule with ScalafmtModule with ScalafixModule wit
 
   def scalacOptions = Task {
     val baseOptions = Seq(
+      // Spark 4 runs on Java 17 and 21, and Mill compiles with JDK 21 (see the header). Compile
+      // against the Java 17 API and class file version so the connector also runs on Java 17.
+      "-release:17",
       "-deprecation",
       "-feature",
       "-unchecked",

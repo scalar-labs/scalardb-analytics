@@ -59,7 +59,8 @@ Spark 4.0 and 4.1 share all sources, so the build has no version-specific source
 | `datasource/scalardb/` | ScalarDB data source |
 | `datasource/dynamodb/` | DynamoDB data source |
 
-Mill 1.0.6 builds the module with JDK 17, the oldest JDK that Spark 4 supports.
+Mill 1.0.6 builds the module with JDK 21, the newest JDK that both Spark 4.0 and 4.1 support and the one that Microsoft Fabric Runtime 2.0 runs on.
+The Scala compiler targets Java 17 (`-release:17`), the oldest JDK that Spark 4 supports, so the connector runs on Java 17 and 21.
 The assembly relocates selected transitive libraries to avoid conflicts with the Spark runtime.
 
 ## License
