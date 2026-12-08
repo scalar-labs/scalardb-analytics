@@ -16,7 +16,6 @@ import mill.api.BuildCtx
 
 // Version constants
 object SparkVersions {
-  val v35 = "3.5.9"
   val v40 = "4.0.5"
   val v41 = "4.1.4"
 }
@@ -26,14 +25,11 @@ sealed trait ScalaVersion {
   def short: String
 }
 object ScalaVersion {
-  case object V212 extends ScalaVersion {
-    val short = "2.12"
-  }
   case object V213 extends ScalaVersion {
     val short = "2.13"
   }
 
-  val all = Seq(V212, V213)
+  val all = Seq(V213)
 
   // Define Cross.ToSegments instance for ScalaVersion
   implicit val scalaVersionToSegments: Cross.ToSegments[ScalaVersion] =
@@ -56,14 +52,6 @@ sealed trait SparkVersion {
   def scalaVersions: Map[ScalaVersion, String]
 }
 object SparkVersion {
-  case object V35 extends SparkVersion {
-    val version = SparkVersions.v35
-    val short   = "3.5"
-    val scalaVersions = Map[ScalaVersion, String](
-      ScalaVersion.V212 -> "2.12.18",
-      ScalaVersion.V213 -> "2.13.8"
-    )
-  }
   // Spark 4 is published for Scala 2.13 only.
   case object V40 extends SparkVersion {
     val version       = SparkVersions.v40
@@ -76,7 +64,7 @@ object SparkVersion {
     val scalaVersions = Map[ScalaVersion, String](ScalaVersion.V213 -> "2.13.17")
   }
 
-  val all = Seq(V35, V40, V41)
+  val all = Seq(V40, V41)
 
   // Define Cross.ToSegments instance for SparkVersion
   implicit val sparkVersionToSegments: Cross.ToSegments[SparkVersion] =
@@ -84,8 +72,8 @@ object SparkVersion {
 }
 
 // WartRemover is a compiler plugin published per full Scala version, and no single release covers
-// every Scala version above (2.13.8 stops at 3.1.8). It is a source-level lint, so it runs on one
-// variant only: the newest, with the latest WartRemover release for its Scala version.
+// every Scala version above. It is a source-level lint, so it runs on one variant only: the newest,
+// with the latest WartRemover release for its Scala version.
 object WartRemover {
   val version                               = "3.6.3"
   val variant: (ScalaVersion, SparkVersion) = (ScalaVersion.V213, SparkVersion.V41)
@@ -196,26 +184,16 @@ trait BaseModule extends ScalaModule with ScalafmtModule with ScalafixModule wit
       "-Xlint"
     )
 
-    // Scala 2.13+ specific warnings
-    val scala213Options = if (scalaVersion().startsWith("2.13")) {
-      Seq(
-        "-Wvalue-discard",
-        "-Wunused:imports",
-        "-Wunused:patvars",
-        "-Wunused:privates",
-        "-Wunused:locals",
-        "-Wunused:explicits",
-        "-Wunused:implicits",
-        "-Wunused:params"
-      )
-    } else {
-      Seq(
-        "-Ywarn-unused:imports",
-        "-Ywarn-unused:privates",
-        "-Ywarn-unused:locals",
-        "-Ywarn-value-discard"
-      )
-    }
+    val warningOptions = Seq(
+      "-Wvalue-discard",
+      "-Wunused:imports",
+      "-Wunused:patvars",
+      "-Wunused:privates",
+      "-Wunused:locals",
+      "-Wunused:explicits",
+      "-Wunused:implicits",
+      "-Wunused:params"
+    )
 
     // WartRemover reports every rule as an error.
     val wartRemoverOptions =
@@ -223,7 +201,7 @@ trait BaseModule extends ScalaModule with ScalafmtModule with ScalafixModule wit
         WartRemover.rules.map(rule => s"-P:wartremover:traverser:org.wartremover.warts.$rule")
       else Seq.empty
 
-    baseOptions ++ scala213Options ++ wartRemoverOptions
+    baseOptions ++ warningOptions ++ wartRemoverOptions
   }
 
   /** Whether this module is compiled with WartRemover (see `WartRemover`). */
@@ -246,12 +224,6 @@ trait CrossBuildModule extends Cross.Module2[ScalaVersion, SparkVersion] with Ba
   def sparkVersion = crossValue2.version
 
   def wartRemoverEnabled = (crossValue, crossValue2) == WartRemover.variant
-
-  // The SemanticDB compiler plugin (used by Scalafix and IDEs) is published per full Scala version,
-  // and its releases for Scala 2.13.8 stop at 4.8.10.
-  override def semanticDbVersion = Task {
-    if (scalaVersion() == "2.13.8") "4.8.10" else super.semanticDbVersion()
-  }
 
   // Spark dependencies as compileOnly by default
   override def compileMvnDeps = super.compileMvnDeps() ++ Seq(
@@ -301,30 +273,11 @@ lazy val crossMatrix = for {
 // Define cross modules with new names (no spark- prefix)
 object compat      extends Cross[CompatModule](crossMatrix)
 trait CompatModule extends CrossBuildModule {
-  // Mill appends the Scala version, so the Spark version has to be carried here or the four
-  // cross-build variants collapse onto two coordinates.
+  // Mill appends the Scala version, so the Spark version has to be carried here or the
+  // cross-build variants collapse onto one coordinate.
   def artifactName = Task {
     s"scalardb-analytics-spark-compat-${crossValue2.short}"
   }
-
-  // Base source directory
-  def baseSources = Task.Sources("src")
-
-  // Scala version specific sources
-  def scalaVersionSources = crossValue match {
-    case ScalaVersion.V212 => Task.Sources("src-2.12")
-    case ScalaVersion.V213 => Task.Sources("src-2.13")
-  }
-
-  // Spark version specific sources. Spark 4.0 and 4.1 share theirs.
-  def sparkVersionSources = crossValue2 match {
-    case SparkVersion.V35                    => Task.Sources("src-spark3.5")
-    case SparkVersion.V40 | SparkVersion.V41 => Task.Sources("src-spark4")
-  }
-
-  // Combine all sources
-  override def sources =
-    baseSources() ++ scalaVersionSources() ++ sparkVersionSources()
 
   object test extends TestBaseModule {
     def mvnDeps = super.mvnDeps() ++ Seq(
@@ -337,8 +290,8 @@ trait CompatModule extends CrossBuildModule {
 
 object lib      extends Cross[LibModule](crossMatrix)
 trait LibModule extends CrossBuildModule {
-  // Mill appends the Scala version, so the Spark version has to be carried here or the four
-  // cross-build variants collapse onto two coordinates.
+  // Mill appends the Scala version, so the Spark version has to be carried here or the
+  // cross-build variants collapse onto one coordinate.
   def artifactName = Task {
     s"scalardb-analytics-spark-lib-${crossValue2.short}"
   }
@@ -364,8 +317,8 @@ trait LibModule extends CrossBuildModule {
 // public fat jar is assembled by `sparkAll`, which is what users get from Maven Central.
 object spark      extends Cross[SparkModule](crossMatrix)
 trait SparkModule extends CrossBuildModule {
-  // Mill appends the Scala version, so the Spark version has to be carried here or the four
-  // cross-build variants collapse onto two coordinates.
+  // Mill appends the Scala version, so the Spark version has to be carried here or the
+  // cross-build variants collapse onto one coordinate.
   def artifactName = Task {
     s"scalardb-analytics-spark-${crossValue2.short}"
   }
@@ -452,9 +405,6 @@ trait SparkModule extends CrossBuildModule {
     override def scalacOptions =
       super
         .scalacOptions()
-        // Value discard warnings: Testcontainers' configure blocks return non-Unit values.
-        // Note: @nowarn annotation is not available in Scala 2.12 (only 2.13+).
-        .filterNot(_ == "-Ywarn-value-discard")
         // Null checks: Integration tests commonly use Java APIs that accept null values
         // (e.g., RegisterDataSourceRequest's null schema parameter).
         .filterNot(_.contains("wartremover:traverser:org.wartremover.warts.Null"))
@@ -716,8 +666,8 @@ trait SparkAllModule extends CrossBuildModule with SonatypeCentralPublishModule 
 object datasource extends Module {
   object scalardb                extends Cross[ScalarDbDataSourceModule](crossMatrix)
   trait ScalarDbDataSourceModule extends CrossBuildModule {
-    // Mill appends the Scala version, so the Spark version has to be carried here or the four
-    // cross-build variants collapse onto two coordinates.
+    // Mill appends the Scala version, so the Spark version has to be carried here or the
+    // cross-build variants collapse onto one coordinate.
     def artifactName = Task {
       s"scalardb-analytics-spark-datasource-scalardb-${crossValue2.short}"
     }
@@ -740,8 +690,8 @@ object datasource extends Module {
 
   object dynamodb                extends Cross[DynamoDbDataSourceModule](crossMatrix)
   trait DynamoDbDataSourceModule extends CrossBuildModule {
-    // Mill appends the Scala version, so the Spark version has to be carried here or the four
-    // cross-build variants collapse onto two coordinates.
+    // Mill appends the Scala version, so the Spark version has to be carried here or the
+    // cross-build variants collapse onto one coordinate.
     def artifactName = Task {
       s"scalardb-analytics-spark-datasource-dynamodb-${crossValue2.short}"
     }
