@@ -5,6 +5,7 @@
 package com.scalar.db.analytics.server.e2e.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.scalar.db.analytics.grpc.generated.auth.v1.AuthenticateWithPasswordRequest;
@@ -28,10 +29,11 @@ class AuthenticationE2ETest extends AuthE2ETestBase {
     assertThat(response.getExpiresAt()).isGreaterThan(0);
 
     // Verify the token works for API calls
-    var catalogs =
-        catalogStub(response.getUserId(), response.getToken())
-            .listAllCatalogs(ListAllCatalogsRequest.getDefaultInstance());
-    assertThat(catalogs).isNotNull();
+    assertThatCode(
+            () ->
+                catalogStub(response.getUserId(), response.getToken())
+                    .listAllCatalogs(ListAllCatalogsRequest.getDefaultInstance()))
+        .doesNotThrowAnyException();
   }
 
   @Test

@@ -13,11 +13,11 @@ All test classes share a single server and database:
 
 Because the server and database are shared, restarting the server alone would not reset the data, and the initial admin is bootstrapped only at server startup. Each class therefore removes the resources it creates (users, roles, catalogs) in an `@AfterAll` cleanup hook so the suite is order-independent across classes.
 
-Cleanup is performed through the gRPC API (e.g., `unregisterUser`, `deleteRole`, `deleteCatalog`) rather than at the database level. The E2E module is a black-box gRPC client, and the data is managed by ScalarDB (with transaction metadata and a coordinator table); manipulating the tables directly would couple the tests to the internal schema and risk leaving ScalarDB in an inconsistent state. Cleanup calls ignore `StatusRuntimeException` so that resources absent due to an earlier failure do not fail the teardown.
+Cleanup is performed through the gRPC API (e.g., `deleteUser`, `deleteRole`, `deleteCatalog`) rather than at the database level. The E2E module is a black-box gRPC client, and the data is managed by ScalarDB (with transaction metadata and a coordinator table); manipulating the tables directly would couple the tests to the internal schema and risk leaving ScalarDB in an inconsistent state. Cleanup calls ignore `StatusRuntimeException` so that resources absent due to an earlier failure do not fail the teardown.
 
 ## Test Scenarios
 
-Each test class is an ordered scenario that walks through one part of the auth flow.
+Each test class covers one part of the auth flow. `UserManagementE2ETest`, `RoleManagementE2ETest`, and `PermissionE2ETest` are ordered scenarios, in which each step builds on the previous ones. The tests in `AuthenticationE2ETest` are independent of each other.
 
 ### Authentication (`AuthenticationE2ETest`)
 
