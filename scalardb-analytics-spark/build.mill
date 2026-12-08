@@ -281,14 +281,6 @@ trait CompatModule extends CrossBuildModule {
   def artifactName = Task {
     s"scalardb-analytics-spark-compat-${crossValue2.short}"
   }
-
-  object test extends TestBaseModule {
-    def mvnDeps = super.mvnDeps() ++ Seq(
-      // Add Spark dependencies for tests
-      mvn"org.apache.spark::spark-sql:$sparkVersion",
-      mvn"org.apache.spark::spark-catalyst:$sparkVersion"
-    )
-  }
 }
 
 object lib      extends Cross[LibModule](crossMatrix)
@@ -821,8 +813,8 @@ object licenseReport extends Module {
 
 /** Collect all test reports from all modules and copy them to Task.dest directory.
   *
-  * This task collects test reports from all modules (spark, compat, lib, datasource). Reports are
-  * organized by module path preserving the original structure.
+  * This task collects test reports from all modules (spark, lib, datasource). Reports are organized
+  * by module path preserving the original structure.
   *
   * Usage: ./mill collectTestReports Output location: out/collectTestReports.dest/
   */
@@ -921,7 +913,6 @@ trait CiTestModule extends Cross.Module2[ScalaVersion, SparkVersion] {
   }
 
   private val testModules: Seq[TestModule.ScalaTest] = Seq(
-    compat(scalaVer, sparkVer).test,
     lib(scalaVer, sparkVer).test,
     datasource.scalardb(scalaVer, sparkVer).test,
     datasource.dynamodb(scalaVer, sparkVer).test,

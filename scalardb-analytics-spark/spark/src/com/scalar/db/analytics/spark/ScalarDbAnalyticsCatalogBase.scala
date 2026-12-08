@@ -5,7 +5,6 @@
 
 package com.scalar.db.analytics.spark
 
-import com.scalar.db.analytics.compat.spark.JdbcDialectsCompat
 import com.scalar.db.analytics.grpc.common.TlsConfig
 import com.scalar.db.analytics.api.auth.PasswordCredential
 import com.scalar.db.analytics.sdk.ScalarDbAnalyticsClient
@@ -100,8 +99,6 @@ trait ScalarDbAnalyticsCatalogBase extends TableCatalog with SupportsNamespaces 
 
       // Register cleanup listener to close resources on application end
       SparkSession.active.sparkContext.addSparkListener(new CatalogCleanupListener(this))
-
-      JdbcDialectsCompat.registerDatabricksDialect()
 
       onInitialized()
     }
