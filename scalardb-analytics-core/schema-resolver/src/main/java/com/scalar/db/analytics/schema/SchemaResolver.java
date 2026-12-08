@@ -15,11 +15,15 @@ import org.jspecify.annotations.Nullable;
  * <p>How a schema is resolved is a choice of the environment the catalog runs in, not of the
  * provider alone. The server connects to the source itself, while an environment that embeds the
  * catalog can resolve the schema over a connection it already has. An implementation therefore also
- * decides whether it accepts a schema supplied with the registration request.
+ * decides whether it accepts a schema supplied with the registration request. It must refuse a
+ * supplied schema that it does not use with {@link SuppliedSchemaRejectedException}, rather than
+ * ignore it.
  *
  * <p>An implementation reports only why it cannot resolve a schema, through the {@link
  * SchemaResolverException} family. The caller turns that into the error returned to the client and
- * validates the returned schema before it persists anything.
+ * validates the returned schema before it persists anything. Any other {@link RuntimeException} is
+ * treated as a defect and reaches the client as an internal error, so an implementation must wrap
+ * the expected failures of the libraries it uses.
  */
 @FunctionalInterface
 public interface SchemaResolver {
