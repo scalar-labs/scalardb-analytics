@@ -36,7 +36,7 @@ changes released from here, starting with the entries below.
   - `${...}` in `scalar.db.analytics.client.auth.username` and `scalar.db.analytics.client.auth.password` is no longer expanded and is taken literally. For example, `p${x}q` used to resolve to `pq`
   - A blank `SCALAR_DB_ANALYTICS_CLIENT_AUTH_USERNAME` no longer hides the username in `client.properties`. With a username in the file and no password, the CLI used to run without authentication and now fails with `REQUIRED_KEY_NOT_SET`
 - The Spark connector assemblies (`scalardb-analytics-spark-all-<spark>_<scala>`) now include the Apache-2.0 license text as `LICENSE` at the root of the JAR (#106)
-- [BREAKING] Removed the `InitializeCatalog` RPC from the gRPC catalog service. The Java client SDK, the CLI, and the Spark connector never used it. Clients that call it directly need to create the catalog with `CreateCatalog` and register each data source with `Register` instead (#113)
+- [BREAKING] Removed the `InitializeCatalog` RPC from the gRPC catalog service. The Java client SDK, the CLI, and the Spark connector never used it. Clients that call it directly need to create the catalog with `CreateCatalog` and register each data source with `Register` instead. Unlike `InitializeCatalog`, these calls are not atomic as a whole, so a failure partway leaves the catalog with only the data sources registered so far (#113)
 
 ### Bug fixes
 
