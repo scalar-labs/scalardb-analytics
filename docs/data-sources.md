@@ -62,10 +62,10 @@ registration in one transaction:
 1. The use case checks that the caller may write to the catalog
    (see [Authorization](authorization.md)).
 2. The structure of the source is resolved. For providers that can describe themselves, a schema
-   resolver connects to the source and discovers its namespaces, tables, and columns: JDBC
-   metadata for relational databases (`schema-resolver`) and the ScalarDB admin API for ScalarDB
-   (`datasource-scalardb`). DynamoDB cannot describe its columns, so its structure comes from the
-   schema JSON supplied with the request.
+   reader connects to the source and discovers its namespaces, tables, and columns:
+   `JdbcSchemaReader` and its subclasses in `datasource-jdbc` use JDBC metadata, and
+   `ScalarDbSchemaReader` in `datasource-scalardb` uses the ScalarDB admin API. DynamoDB cannot
+   describe its columns, so its structure comes from the schema JSON supplied with the request.
 3. The discovered or declared structure is validated and stored as namespaces, tables, and columns
    under the new data source. Columns whose source type has no ScalarDB Analytics equivalent are
    skipped and reported back to the caller as warnings.

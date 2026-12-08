@@ -73,6 +73,11 @@ On the client side, the SDK's `TokenManager` signs in, attaches the headers thro
 `ClientAuthInterceptor`, and signs in again in the background before the token expires. It stops
 refreshing when the server rejects the credentials. The token can also be cached on disk, which the
 CLI enables so that separate invocations reuse it.
-The CLI reads the username and password only from its configuration file and environment
-variables; why is recorded in
+
+The SDK also decides which username and password to sign in with. `ClientConfigResolver` is shared
+by the SDK's client builder, the CLI, and the Spark connector, so the same inputs give the same
+credential in each of them. A credential set explicitly on the builder wins as a whole. Otherwise
+the username and the password are each taken from the environment variable first and then from the
+configuration file, which for the Spark connector means the Spark catalog options. The CLI and the
+Spark connector pass no explicit credential. Why the CLI has no options for it is recorded in
 [design/read-cli-credentials-from-configuration.md](design/read-cli-credentials-from-configuration.md).

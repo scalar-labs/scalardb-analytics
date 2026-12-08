@@ -9,7 +9,9 @@ How does the CLI accept the username and password it signs in with?
 Only through the configuration file (`scalar.db.analytics.client.auth.username` and
 `scalar.db.analytics.client.auth.password`) and the corresponding environment variables
 (`SCALAR_DB_ANALYTICS_CLIENT_AUTH_USERNAME` and `SCALAR_DB_ANALYTICS_CLIENT_AUTH_PASSWORD`).
-The CLI has no command-line options for its own sign-in credentials.
+The CLI has no command-line options for its own sign-in credentials. It only supplies these two
+sources; the SDK resolves the credential from them, with the precedence described in
+[Authentication](../authentication.md#access-tokens-and-request-validation).
 
 This concerns the credentials the CLI signs in with. Commands that set another user's password,
 such as `user create` and `internal-backend create`, take it from an interactive prompt

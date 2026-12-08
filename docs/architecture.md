@@ -58,8 +58,9 @@ api           models, error codes, and codecs shared with clients
   modules, gRPC, or Spring.
 - `grpc` holds the Protocol Buffers contract and the MapStruct mappers between protobuf messages
   and `api` models. Both the server and the client SDK depend on it.
-- `schema-resolver` and `datasource-scalardb` discover the structure of a data source during
-  registration.
+- `datasource-jdbc` and `datasource-scalardb` read the structure of a data source during
+  registration. `schema-resolver` holds what they share: the resolved schema model, its validation,
+  and the schema resolution exceptions.
 - `repository-impl-spring-data-jdbc` stores catalog metadata, whose tables are defined for
   ScalarDB. ScalarDB has no foreign keys or cascading deletes, so use cases enforce referential
   integrity themselves.
@@ -112,7 +113,7 @@ several Spark and Scala versions; see the [Spark module README](../scalardb-anal
 | --- | --- |
 | [Data sources](data-sources.md) | Provider payloads, their codecs, and how registration discovers structure |
 | [Authentication](authentication.md) | Users, identities, password backends, and access tokens |
-| [Authorization](authorization.md) | Permissions, roles, hierarchy traversal, and ScalarDB Cluster delegation |
+| [Authorization](authorization.md) | How permissions, roles, and ScalarDB Cluster delegation are implemented and checked |
 | [Error handling](error-handling.md) | The single error code taxonomy and how errors cross the gRPC boundary |
 
 Design decisions that shape these units are recorded under [`design/`](design/).
