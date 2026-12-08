@@ -237,13 +237,13 @@ public class UserUseCaseImpl<T extends RepositoryTransactionContext> implements 
     txManager.withTransaction(
         ctx -> {
           AuthUser principal = findUserByUsername(ctx, username);
-          // TODO(#508): Only INTERNAL backend users are verified to exist here. For non-INTERNAL
+          // TODO(#32): Only INTERNAL backend users are verified to exist here. For non-INTERNAL
           // backends (e.g. ScalarDB Cluster) the backend user is reference-only / managed
           // externally, so existence is not checked. Linking a non-existent user creates an inert
           // PasswordIdentity that does nothing until that backend user authenticates. Add an
           // existence check when a backend admin API is available. Relatedly, whether
           // external-backend login should require an explicit link (JIT-optional) is tracked in
-          // #507.
+          // #31.
           if (backend == PasswordBackendType.INTERNAL
               && internalCredentialRepository.findByUsername(ctx, backendUsername).isEmpty()) {
             throw new AnalyticsException(
