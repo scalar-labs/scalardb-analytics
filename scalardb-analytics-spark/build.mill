@@ -601,7 +601,11 @@ trait SparkAllModule extends CrossBuildModule with SonatypeCentralPublishModule 
     Rule.Relocate("com.google.protobuf.**", "com.scalar.db.relocated.google.protobuf.@1"),
     Rule.Relocate("io.grpc.**", "com.scalar.db.relocated.io.grpc.@1"),
     Rule.Relocate("com.zaxxer.hikari.**", "com.scalar.db.relocated.com.zaxxer.hikari.@1"),
-    // These two relocations are required for Azure Synapse Analytics
+    // Spark and the platforms that run it put their own Jackson and commons-pool2 on the
+    // classpath, so bundled copies are relocated to keep them apart. Spark ships Jackson, and
+    // Microsoft Fabric Runtime 2.0 also ships commons-pool2 (2.12.1). The commons-pool2 rule
+    // matches nothing today: it came in through commons-dbcp2 in ScalarDB 3.17, and ScalarDB has
+    // used HikariCP since 3.18. It is kept so that a dependency that brings it back is relocated.
     Rule.Relocate(
       "org.apache.commons.pool2.**",
       "com.scalar.db.relocated.org.apache.commons.pool2.@1"
