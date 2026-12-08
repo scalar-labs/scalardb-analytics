@@ -22,10 +22,10 @@ import com.scalar.db.analytics.repository.RepositoryTransactionContext;
 import com.scalar.db.analytics.repository.RepositoryTransactionManager;
 import com.scalar.db.analytics.repository.TableRepository;
 import com.scalar.db.analytics.repository.authz.AccessControlEntryRepository;
+import com.scalar.db.analytics.schema.InvalidSchemaMetadataException;
 import com.scalar.db.analytics.service.DataSourceService;
 import com.scalar.db.analytics.service.authz.AuthorizationService;
 import com.scalar.db.analytics.service.authz.PermissionRequirement;
-import com.scalar.db.analytics.service.datasource.InvalidSchemaMetadataException;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.List;
 import java.util.Map;
@@ -132,11 +132,15 @@ public class CatalogUseCaseImpl<T extends RepositoryTransactionContext> implemen
           Catalog catalog = Catalog.create(catalogName);
           catalogRepository.create(ctx, catalog);
 
-          for (RegisterDataSourceRequest ds : dataSources) {
+          for (int i = 0; i < dataSources.size(); i++) {
+            RegisterDataSourceRequest ds = dataSources.get(i);
             try {
               dataSourceService.registerDataSource(ctx, ds);
             } catch (InvalidSchemaMetadataException e) {
-              throw DataSourceRegistrationErrors.invalidSchemaMetadata(ds, e);
+              throw DataSourceRegistrationErrors.withDataSourceIndex(
+                  DataSourceRegistrationErrors.invalidSchemaMetadata(ds, e), i);
+            } catch (AnalyticsException e) {
+              throw DataSourceRegistrationErrors.withDataSourceIndex(e, i);
             }
           }
 

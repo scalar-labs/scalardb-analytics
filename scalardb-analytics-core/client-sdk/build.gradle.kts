@@ -31,6 +31,7 @@ testing.suites {
             implementation(libs.assertj.core)
             implementation(libs.mockito.core)
             implementation(libs.mockito.junit.jupiter)
+            implementation(libs.grpc.inprocess)
             implementation(libs.grpc.testing)
             // MapStruct is used in grpc module; add as compileOnly to suppress compiler warnings
             compileOnly(libs.mapstruct)
@@ -40,4 +41,9 @@ testing.suites {
 
 publishing.publications.named<MavenPublication>("maven") {
     artifactId = "scalardb-analytics-client-sdk"
+}
+
+// The credential resolution case table is shared with the CLI and Spark connector tests.
+sourceSets.test {
+    resources.srcDir("src/test/conformance")
 }

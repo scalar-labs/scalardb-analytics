@@ -4,6 +4,8 @@
  */
 package com.scalar.db.analytics.service;
 
+import com.scalar.db.analytics.api.error.AnalyticsErrorCode;
+import com.scalar.db.analytics.api.error.AnalyticsException;
 import com.scalar.db.analytics.api.model.Catalog;
 import com.scalar.db.analytics.api.model.DataSource;
 import com.scalar.db.analytics.api.model.DataSourceNamespace;
@@ -21,7 +23,15 @@ import com.scalar.db.analytics.api.model.datasource.provider.rdbms.Snowflake;
 import com.scalar.db.analytics.api.model.datasource.provider.rdbms.SqlServer;
 import com.scalar.db.analytics.api.request.RegisterDataSourceRequest;
 import com.scalar.db.analytics.api.request.schema.DataSourceSchema;
-import com.scalar.db.analytics.datasource.scalardb.schema.ScalarDbSchemaResolver;
+import com.scalar.db.analytics.datasource.jdbc.schema.DatabricksSchemaReader;
+import com.scalar.db.analytics.datasource.jdbc.schema.JdbcSchemaReader;
+import com.scalar.db.analytics.datasource.jdbc.schema.JdbcSchemaReaderOption;
+import com.scalar.db.analytics.datasource.jdbc.schema.MySqlSchemaReader;
+import com.scalar.db.analytics.datasource.jdbc.schema.OracleSchemaReader;
+import com.scalar.db.analytics.datasource.jdbc.schema.PostgreSqlSchemaReader;
+import com.scalar.db.analytics.datasource.jdbc.schema.SnowflakeSchemaReader;
+import com.scalar.db.analytics.datasource.jdbc.schema.SqlServerSchemaReader;
+import com.scalar.db.analytics.datasource.scalardb.schema.ScalarDbSchemaReader;
 import com.scalar.db.analytics.lib.functional.Throwables;
 import com.scalar.db.analytics.repository.CatalogRepository;
 import com.scalar.db.analytics.repository.DataSourceNamespaceQueryService;
@@ -31,20 +41,13 @@ import com.scalar.db.analytics.repository.NamespaceRepository;
 import com.scalar.db.analytics.repository.RepositoryTransactionContext;
 import com.scalar.db.analytics.repository.TableRepository;
 import com.scalar.db.analytics.repository.authz.AccessControlEntryRepository;
-import com.scalar.db.analytics.service.datasource.NoOpSchemaResolver;
-import com.scalar.db.analytics.service.datasource.ResolvedSchema;
-import com.scalar.db.analytics.service.datasource.SchemaMetadataValidator;
-import com.scalar.db.analytics.service.datasource.SchemaResolverException;
-import com.scalar.db.analytics.service.datasource.rdbms.RdbmsSchemaResolver;
-import com.scalar.db.analytics.service.datasource.rdbms.RdbmsSchemaResolverOption;
-import com.scalar.db.analytics.service.datasource.rdbms.SchemaResolverDatabricks;
-import com.scalar.db.analytics.service.datasource.rdbms.SchemaResolverMySql;
-import com.scalar.db.analytics.service.datasource.rdbms.SchemaResolverOracle;
-import com.scalar.db.analytics.service.datasource.rdbms.SchemaResolverPostgreSql;
-import com.scalar.db.analytics.service.datasource.rdbms.SchemaResolverSnowflake;
-import com.scalar.db.analytics.service.datasource.rdbms.SchemaResolverSqlServer;
+import com.scalar.db.analytics.schema.InvalidDataSourceConfigurationException;
+import com.scalar.db.analytics.schema.ResolvedSchema;
+import com.scalar.db.analytics.schema.SchemaMetadataValidator;
+import com.scalar.db.analytics.schema.SchemaResolverException;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
@@ -82,15 +85,14 @@ public class DataSourceService<T extends RepositoryTransactionContext> {
             .findByName(ctx, request.getCatalogName())
             .orElseThrow(
                 () ->
-                    new IllegalArgumentException(
-                        "The catalog does not exist. Catalog name:" + request.getCatalogName()));
+                    new AnalyticsException(
+                        AnalyticsErrorCode.CATALOG_NOT_FOUND,
+                        Map.of("catalog_name", request.getCatalogName())));
 
     DataSource dataSource =
         DataSource.create(catalog.getId(), request.getName(), request.getProvider());
 
-    DataSourceSchema schema = request.getSchema();
-    DataSourceProvider provider = request.getProvider();
-    ResolvedSchema resolvedSchema = resolveSchema(dataSource.getId(), provider, schema);
+    ResolvedSchema resolvedSchema = resolveSchema(dataSource.getId(), request);
     // Every schema, resolved or given manually, is checked before anything is persisted.
     SchemaMetadataValidator.validate(resolvedSchema);
 
@@ -105,26 +107,62 @@ public class DataSourceService<T extends RepositoryTransactionContext> {
     return new RegisterDataSourceResult(dataSource, resolvedSchema.getSkippedColumns());
   }
 
-  private ResolvedSchema resolveSchema(
-      UUID dataSourceId, DataSourceProvider provider, @Nullable DataSourceSchema schema)
+  private ResolvedSchema resolveSchema(UUID dataSourceId, RegisterDataSourceRequest request)
       throws SchemaResolverException {
+    DataSourceProvider provider = request.getProvider();
+    @Nullable DataSourceSchema schema = request.getSchema();
     boolean supportsResolution = provider.supportsSchemaResolution();
     if (supportsResolution) {
       if (schema != null) {
-        throw new IllegalArgumentException(
-            "Provider type '%s' resolves schemas automatically; omit manual schema."
-                .formatted(provider.getType()));
+        throw invalidSchema(request, "not_allowed_for_provider");
       }
       SchemaResolverVisitor visitor = new SchemaResolverVisitor(dataSourceId);
-      return provider.accept(visitor);
+      try {
+        return provider.accept(visitor);
+      } catch (InvalidDataSourceConfigurationException e) {
+        throw invalidProviderConfiguration(request, e);
+      }
     }
 
     if (schema == null) {
-      throw new IllegalArgumentException(
-          "Provider type '%s' requires a schema specification.".formatted(provider.getType()));
+      throw invalidSchema(request, "required_for_provider");
     }
 
-    return new NoOpSchemaResolver(dataSourceId, schema).resolveSchema();
+    return ResolvedSchema.fromSupplied(dataSourceId, schema);
+  }
+
+  /**
+   * Returns the error for a manual schema that is given for a provider that resolves schemas
+   * automatically, or that is missing for a provider that does not.
+   */
+  private static AnalyticsException invalidSchema(
+      RegisterDataSourceRequest request, String reason) {
+    return new AnalyticsException(
+        AnalyticsErrorCode.INVALID_ARGUMENT,
+        Map.of(
+            "field", "schema_json",
+            "reason", reason,
+            "catalog_name", request.getCatalogName(),
+            "data_source_name", request.getName(),
+            "provider_type", request.getProvider().getType()));
+  }
+
+  /**
+   * Returns the error for a provider whose configuration the data source's client library (such as
+   * ScalarDB or a JDBC driver) rejects. The library's message is kept in the cause for server logs
+   * but not returned, since it can echo configuration values, which may include credentials.
+   */
+  private static AnalyticsException invalidProviderConfiguration(
+      RegisterDataSourceRequest request, InvalidDataSourceConfigurationException e) {
+    return new AnalyticsException(
+        AnalyticsErrorCode.INVALID_ARGUMENT,
+        Map.of(
+            "field", "provider_payload_json",
+            "reason", "invalid_configuration",
+            "catalog_name", request.getCatalogName(),
+            "data_source_name", request.getName(),
+            "provider_type", request.getProvider().getType()),
+        e);
   }
 
   public void deleteDataSourceCascade(T ctx, UUID dataSourceId) {
@@ -166,45 +204,41 @@ public class DataSourceService<T extends RepositoryTransactionContext> {
 
     @Override
     public ResolvedSchema visit(MySql mySql) {
-      try (RdbmsSchemaResolver resolver =
-          SchemaResolverMySql.open(
-              dataSourceId, mySql, RdbmsSchemaResolverOption.DEFAULT, mySql.getDatabase())) {
-        return resolver.resolveSchema();
+      try (JdbcSchemaReader reader =
+          MySqlSchemaReader.open(
+              dataSourceId, mySql, JdbcSchemaReaderOption.DEFAULT, mySql.getDatabase())) {
+        return reader.read();
       }
     }
 
     @Override
     public ResolvedSchema visit(PostgreSql postgreSql) {
-      try (RdbmsSchemaResolver resolver =
-          SchemaResolverPostgreSql.open(
-              dataSourceId, postgreSql, RdbmsSchemaResolverOption.DEFAULT)) {
-        return resolver.resolveSchema();
+      try (JdbcSchemaReader reader =
+          PostgreSqlSchemaReader.open(dataSourceId, postgreSql, JdbcSchemaReaderOption.DEFAULT)) {
+        return reader.read();
       }
     }
 
     @Override
     public ResolvedSchema visit(Oracle oracle) {
-      try (RdbmsSchemaResolver resolver =
-          SchemaResolverOracle.open(dataSourceId, oracle, RdbmsSchemaResolverOption.DEFAULT)) {
-        return resolver.resolveSchema();
+      try (JdbcSchemaReader reader =
+          OracleSchemaReader.open(dataSourceId, oracle, JdbcSchemaReaderOption.DEFAULT)) {
+        return reader.read();
       }
     }
 
     @Override
     public ResolvedSchema visit(SqlServer sqlServer) {
-      try (RdbmsSchemaResolver resolver =
-          SchemaResolverSqlServer.open(
-              dataSourceId,
-              sqlServer,
-              RdbmsSchemaResolverOption.DEFAULT,
-              sqlServer.getDatabase())) {
-        return resolver.resolveSchema();
+      try (JdbcSchemaReader reader =
+          SqlServerSchemaReader.open(
+              dataSourceId, sqlServer, JdbcSchemaReaderOption.DEFAULT, sqlServer.getDatabase())) {
+        return reader.read();
       }
     }
 
     @Override
     public ResolvedSchema visit(ScalarDbProvider scalarDb) {
-      return ScalarDbSchemaResolver.create(dataSourceId, scalarDb).resolveSchema();
+      return ScalarDbSchemaReader.create(dataSourceId, scalarDb).read();
     }
 
     @Override
@@ -215,25 +249,19 @@ public class DataSourceService<T extends RepositoryTransactionContext> {
 
     @Override
     public ResolvedSchema visit(Databricks databricks) {
-      try (RdbmsSchemaResolver resolver =
-          SchemaResolverDatabricks.open(
-              dataSourceId,
-              databricks,
-              RdbmsSchemaResolverOption.DEFAULT,
-              databricks.getCatalog())) {
-        return resolver.resolveSchema();
+      try (JdbcSchemaReader reader =
+          DatabricksSchemaReader.open(
+              dataSourceId, databricks, JdbcSchemaReaderOption.DEFAULT, databricks.getCatalog())) {
+        return reader.read();
       }
     }
 
     @Override
     public ResolvedSchema visit(Snowflake snowflake) {
-      try (RdbmsSchemaResolver resolver =
-          SchemaResolverSnowflake.open(
-              dataSourceId,
-              snowflake,
-              RdbmsSchemaResolverOption.DEFAULT,
-              snowflake.getDatabase())) {
-        return resolver.resolveSchema();
+      try (JdbcSchemaReader reader =
+          SnowflakeSchemaReader.open(
+              dataSourceId, snowflake, JdbcSchemaReaderOption.DEFAULT, snowflake.getDatabase())) {
+        return reader.read();
       }
     }
   }
