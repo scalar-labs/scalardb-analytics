@@ -1,0 +1,17 @@
+name: 'Restore Mill Cache'
+description: 'Restore Mill and the dependencies that it downloads, as saved by the update-mill-cache job of ci-spark.yaml'
+runs:
+  using: "composite"
+  steps:
+    # This only restores. If each job also saved, the first one to finish would store only the
+    # dependencies that it needs, and the others would download theirs again on every run.
+    - name: Restore Mill cache
+      uses: actions/cache/restore@v6
+      with:
+        # Keep the paths and the key the same as in the update-mill-cache job of ci-spark.yaml.
+        path: |
+          ~/.cache/mill
+          ~/.cache/coursier
+        key: ${{ runner.os }}-mill-coursier-${{ hashFiles('scalardb-analytics-spark/**/*.mill', 'scalardb-analytics-spark/.scalafmt.conf', 'scalardb-analytics-core/gradle/libs.versions.toml') }}
+        restore-keys: |
+          ${{ runner.os }}-mill-coursier-
