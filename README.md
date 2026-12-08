@@ -24,7 +24,7 @@ The core build publishes its artifacts to Maven Local, and the Spark build resol
 - JDK 25 for the core Gradle build
 
 The repository includes the Gradle wrapper.
-Mill downloads its configured JDK 17 toolchain and build tool version when needed.
+Mill downloads its configured JDK 21 toolchain and build tool version when needed.
 
 ### Build the core artifacts used by Spark
 
