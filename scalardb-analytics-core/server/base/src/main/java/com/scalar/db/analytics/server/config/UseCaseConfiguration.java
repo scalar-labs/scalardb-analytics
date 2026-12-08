@@ -15,7 +15,6 @@ import com.scalar.db.analytics.repository.TableRepository;
 import com.scalar.db.analytics.repository.authz.AccessControlEntryRepository;
 import com.scalar.db.analytics.repository.impl.spring.transaction.SpringDataJdbcTransactionContext;
 import com.scalar.db.analytics.schema.SchemaResolver;
-import com.scalar.db.analytics.server.datasource.DefaultSchemaResolver;
 import com.scalar.db.analytics.service.authz.AuthorizationService;
 import com.scalar.db.analytics.usecase.CatalogUseCase;
 import com.scalar.db.analytics.usecase.CatalogUseCaseImpl;
@@ -27,20 +26,9 @@ import com.scalar.db.analytics.usecase.TableUseCase;
 import com.scalar.db.analytics.usecase.TableUseCaseImpl;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Fallback;
 
 @Configuration
 public class UseCaseConfiguration {
-
-  /**
-   * The {@link SchemaResolver} used when no other one is declared, so an environment that embeds
-   * the catalog can replace how schemas are resolved by declaring its own bean.
-   */
-  @Bean
-  @Fallback
-  public SchemaResolver defaultSchemaResolver() {
-    return new DefaultSchemaResolver();
-  }
 
   @Bean
   public CatalogUseCase catalogUseCase(

@@ -16,7 +16,8 @@ import com.scalar.db.analytics.api.request.schema.NamespaceSchema;
 import com.scalar.db.analytics.api.request.schema.TableSchema;
 import com.scalar.db.analytics.schema.ResolvedSchema;
 import com.scalar.db.analytics.schema.SchemaResolver;
-import com.scalar.db.analytics.server.support.UseCaseIntegrationTestBase;
+import com.scalar.db.analytics.server.config.UseCaseConfiguration;
+import com.scalar.db.analytics.server.config.auth.NoOpAuthzConfiguration;
 import com.scalar.db.analytics.usecase.CatalogUseCase;
 import com.scalar.db.analytics.usecase.DataSourceUseCase;
 import com.scalar.db.analytics.usecase.TableUseCase;
@@ -24,16 +25,26 @@ import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.SpringBootConfiguration;
+import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
+import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
 
 /**
- * Verifies that an environment can replace how the server resolves a data source's schema by
- * declaring a {@link SchemaResolver} bean.
+ * Verifies that an environment that embeds the catalog can choose how a data source's schema is
+ * resolved, by importing the use cases without the server's default and declaring its own {@link
+ * SchemaResolver}.
  */
-@Import(SchemaResolverReplacementIntegrationTest.EnvironmentSchemaResolver.class)
-class SchemaResolverReplacementIntegrationTest extends UseCaseIntegrationTestBase {
+@SpringBootTest(classes = SchemaResolverReplacementIntegrationTest.EmbeddingEnvironment.class)
+@Testcontainers
+class SchemaResolverReplacementIntegrationTest {
 
   private static final String CATALOG_NAME = "schema_resolver_replacement";
 
@@ -59,8 +70,20 @@ class SchemaResolverReplacementIntegrationTest extends UseCaseIntegrationTestBas
                       .build()))
           .build();
 
-  @TestConfiguration
-  static class EnvironmentSchemaResolver {
+  @Container
+  private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16.4");
+
+  @DynamicPropertySource
+  static void configureProperties(DynamicPropertyRegistry registry) {
+    registry.add("scalar.db.analytics.server.db.contact-points", POSTGRES::getJdbcUrl);
+    registry.add("scalar.db.analytics.server.db.username", POSTGRES::getUsername);
+    registry.add("scalar.db.analytics.server.db.password", POSTGRES::getPassword);
+  }
+
+  @SpringBootConfiguration
+  @EnableAutoConfiguration(exclude = DataSourceAutoConfiguration.class)
+  @Import({UseCaseConfiguration.class, NoOpAuthzConfiguration.class})
+  static class EmbeddingEnvironment {
     @Bean
     SchemaResolver schemaResolver() {
       return (dataSourceId, provider, schema) ->
@@ -74,8 +97,8 @@ class SchemaResolverReplacementIntegrationTest extends UseCaseIntegrationTestBas
 
   @Test
   void register_withDeclaredSchemaResolver_shouldNotConnectToSource() {
-    UUID adminId = adminUserId();
-    catalogUseCase.createCatalog(adminId, CATALOG_NAME);
+    UUID userId = UUID.randomUUID();
+    catalogUseCase.createCatalog(userId, CATALOG_NAME);
     // The default resolver would connect to this host and fail; the declared one does not.
     PostgreSql unreachable =
         PostgreSql.builder()
@@ -87,9 +110,9 @@ class SchemaResolverReplacementIntegrationTest extends UseCaseIntegrationTestBas
             .build();
 
     dataSourceUseCase.register(
-        adminId, new RegisterDataSourceRequest(CATALOG_NAME, "source", unreachable, null));
+        userId, new RegisterDataSourceRequest(CATALOG_NAME, "source", unreachable, null));
 
-    assertThat(tableUseCase.listTables(adminId, CATALOG_NAME))
+    assertThat(tableUseCase.listTables(userId, CATALOG_NAME))
         .extracting(DataSourceNamespaceTable::getTable)
         .extracting(table -> table.getInfo().getName())
         .containsExactly("orders");

@@ -101,6 +101,7 @@ testing.suites {
                 implementation(project(":usecase-impl"))
                 implementation(project(":service"))
                 implementation(project(":schema-resolver"))
+                implementation(libs.spring.boot.starter.data.jdbc)
                 implementation(libs.spring.boot.starter.test)
                 implementation(libs.assertj.core)
                 implementation(libs.testcontainers.core)
