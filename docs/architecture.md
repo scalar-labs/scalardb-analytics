@@ -58,9 +58,12 @@ api           models, error codes, and codecs shared with clients
   modules, gRPC, or Spring.
 - `grpc` holds the Protocol Buffers contract and the MapStruct mappers between protobuf messages
   and `api` models. Both the server and the client SDK depend on it.
-- `datasource-jdbc` and `datasource-scalardb` read the structure of a data source during
-  registration. `schema-resolver` holds what they share: the resolved schema model, its validation,
-  and the schema resolution exceptions.
+- `schema-resolver` defines `SchemaResolver`, the contract for resolving the structure of a data
+  source during registration, together with the resolved schema model, its validation, and the
+  schema resolution exceptions. `usecase-impl` depends only on this contract. The server's
+  implementation, `DefaultSchemaResolver` in `server/base`, reads the source with the readers in
+  `datasource-jdbc` and `datasource-scalardb`. An environment that embeds the catalog can declare
+  its own `SchemaResolver` instead (see [Data sources](data-sources.md)).
 - `repository-impl-spring-data-jdbc` stores catalog metadata, whose tables are defined for
   ScalarDB. ScalarDB has no foreign keys or cascading deletes, so use cases enforce referential
   integrity themselves.
@@ -102,8 +105,9 @@ several Spark and Scala versions; see the [Spark module README](../scalardb-anal
    calls the use case.
 5. The use case checks that the caller holds `CATALOG_WRITE` or `CATALOG_ADMIN` on the catalog
    (see [Authorization](authorization.md)).
-6. The data source service connects to the source to discover its namespaces, tables, and columns
-   (or uses the supplied schema), and stores everything in one transaction.
+6. The data source service resolves the structure of the source through the `SchemaResolver`. The
+   server's default connects to the source to discover its namespaces, tables, and columns (or uses
+   the supplied schema). The service then stores everything in one transaction.
 7. Any failure surfaces as an `AnalyticsException` that the server encodes into the gRPC status
    and the SDK decodes again (see [Error handling](error-handling.md)).
 

@@ -61,14 +61,22 @@ registration in one transaction:
 
 1. The use case checks that the caller may write to the catalog
    (see [Authorization](authorization.md)).
-2. The structure of the source is resolved. For providers that can describe themselves, a schema
-   reader connects to the source and discovers its namespaces, tables, and columns:
-   `JdbcSchemaReader` and its subclasses in `datasource-jdbc` use JDBC metadata, and
-   `ScalarDbSchemaReader` in `datasource-scalardb` uses the ScalarDB admin API. DynamoDB cannot
-   describe its columns, so its structure comes from the schema JSON supplied with the request.
+2. The structure of the source is resolved through a `SchemaResolver` (`schema-resolver`), which
+   the environment running the catalog provides. The server uses `DefaultSchemaResolver` in
+   `server/base`. For providers that can describe themselves, it connects to the source with a
+   schema reader and discovers its namespaces, tables, and columns: `JdbcSchemaReader` and its
+   subclasses in `datasource-jdbc` use JDBC metadata, and `ScalarDbSchemaReader` in
+   `datasource-scalardb` uses the ScalarDB admin API. It refuses a schema supplied for such a
+   provider. DynamoDB cannot describe its columns, so its structure comes from the schema JSON
+   supplied with the request.
 3. The discovered or declared structure is validated and stored as namespaces, tables, and columns
    under the new data source. Columns whose source type has no ScalarDB Analytics equivalent are
    skipped and reported back to the caller as warnings.
+
+An environment that embeds the catalog can resolve schemas differently, for example over a
+connection it already holds. It imports `UseCaseConfiguration` without
+`DefaultSchemaResolverConfiguration` and declares its own `SchemaResolver` bean. Whether that
+implementation accepts a supplied schema is its own decision.
 
 If the server cannot connect to the source, registration fails with `DATA_SOURCE_UNREACHABLE`;
 if the supplied structure is invalid, it fails with `INVALID_SCHEMA_METADATA`
