@@ -105,13 +105,8 @@ jobs:
           name: gradle-maven-local
           path: ~/.m2/repository/com/scalar-labs/
 
-      - name: Cache Mill
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/mill
-          key: ${{ runner.os }}-mill-${{ hashFiles('scalardb-analytics-spark/build.mill') }}
-          restore-keys: |
-            ${{ runner.os }}-mill-
+      - name: Restore Mill cache
+        uses: ./.github/actions/restore-mill-cache
 
       - name: Download server Docker image
         uses: actions/download-artifact@v8
@@ -186,13 +181,8 @@ jobs:
           name: gradle-maven-local
           path: ~/.m2/repository/com/scalar-labs/
 
-      - name: Cache Mill
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/mill
-          key: ${{ runner.os }}-mill-${{ hashFiles('scalardb-analytics-spark/build.mill') }}
-          restore-keys: |
-            ${{ runner.os }}-mill-
+      - name: Restore Mill cache
+        uses: ./.github/actions/restore-mill-cache
 
       - name: Download server Docker image
         uses: actions/download-artifact@v8
@@ -262,13 +252,8 @@ jobs:
           name: gradle-maven-local
           path: ~/.m2/repository/com/scalar-labs/
 
-      - name: Cache Mill
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/mill
-          key: ${{ runner.os }}-mill-${{ hashFiles('scalardb-analytics-spark/build.mill') }}
-          restore-keys: |
-            ${{ runner.os }}-mill-
+      - name: Restore Mill cache
+        uses: ./.github/actions/restore-mill-cache
 
       - name: Download server Docker image
         uses: actions/download-artifact@v8
@@ -338,13 +323,8 @@ jobs:
           name: gradle-maven-local
           path: ~/.m2/repository/com/scalar-labs/
 
-      - name: Cache Mill
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/mill
-          key: ${{ runner.os }}-mill-${{ hashFiles('scalardb-analytics-spark/build.mill') }}
-          restore-keys: |
-            ${{ runner.os }}-mill-
+      - name: Restore Mill cache
+        uses: ./.github/actions/restore-mill-cache
 
       - name: Download server Docker image
         uses: actions/download-artifact@v8
