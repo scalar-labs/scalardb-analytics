@@ -12,9 +12,11 @@ import org.mapstruct.Mapping;
 import org.mapstruct.Mappings;
 
 /**
- * Meta-annotation to indicate that a MapStruct mapping method should ignore protobuf default
- * fields. This is used to avoid mapping the ByteString fields that protobuf generates for string
- * fields (e.g., nameBytes for a field called name).
+ * Meta-annotation to indicate that a MapStruct mapping method should ignore the properties that
+ * every protobuf message has, such as {@code unknownFields} and {@code serializedSize}.
+ *
+ * <p>It does not cover the ByteString properties that protobuf generates for string fields (e.g.,
+ * {@code nameBytes} for a field called {@code name}). Mappers ignore those explicitly.
  */
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.CLASS)
