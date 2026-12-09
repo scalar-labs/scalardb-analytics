@@ -37,6 +37,8 @@ import com.scalar.db.analytics.repository.RepositoryTransactionContext;
 import com.scalar.db.analytics.repository.RepositoryTransactionManager;
 import com.scalar.db.analytics.repository.TableRepository;
 import com.scalar.db.analytics.repository.authz.AccessControlEntryRepository;
+import com.scalar.db.analytics.schema.SchemaResolverException;
+import com.scalar.db.analytics.service.SuppliedSchemaResolver;
 import com.scalar.db.analytics.service.authz.AuthorizationService;
 import java.util.Collections;
 import java.util.List;
@@ -90,7 +92,8 @@ class CatalogUseCaseImplTest {
             dataSourceNamespaceQueryService,
             dataSourceNamespaceTableQueryService,
             aceRepository,
-            authorizationService);
+            authorizationService,
+            new SuppliedSchemaResolver());
 
     testCatalog = Catalog.of(CATALOG_ID, CATALOG_NAME);
 
@@ -328,6 +331,41 @@ class CatalogUseCaseImplTest {
                       entry("provider_type", DynamoDbProvider.TYPE),
                       entry("data_source_index", "1"));
             });
+  }
+
+  @Test
+  void initializeCatalog_whenSourceCannotBeRead_shouldThrowDataSourceUnreachable()
+      throws Throwable {
+    CatalogUseCaseImpl<RepositoryTransactionContext> catalogUseCase =
+        new CatalogUseCaseImpl<>(
+            catalogRepository,
+            dataSourceRepository,
+            dataSourceQueryService,
+            namespaceRepository,
+            tableRepository,
+            transactionManager,
+            dataSourceNamespaceQueryService,
+            dataSourceNamespaceTableQueryService,
+            aceRepository,
+            authorizationService,
+            (dataSourceId, provider, schema) -> {
+              throw new SchemaResolverException("Connection refused");
+            });
+    stubTransaction();
+    when(catalogRepository.findByName(transactionContext, CATALOG_NAME))
+        .thenReturn(Optional.empty(), Optional.of(testCatalog));
+
+    assertThatThrownBy(
+            () ->
+                catalogUseCase.initializeCatalog(
+                    USER_ID, CATALOG_NAME, List.of(registerRequest("orders", "id"))))
+        .isInstanceOfSatisfying(
+            AnalyticsException.class,
+            e -> {
+              assertThat(e.getErrorCode()).isEqualTo(AnalyticsErrorCode.DATA_SOURCE_UNREACHABLE);
+              assertThat(e.getMetadata()).containsOnly(entry("data_source_index", "0"));
+            });
+    verify(dataSourceRepository, never()).create(any(), any());
   }
 
   private void stubTransaction() throws Throwable {

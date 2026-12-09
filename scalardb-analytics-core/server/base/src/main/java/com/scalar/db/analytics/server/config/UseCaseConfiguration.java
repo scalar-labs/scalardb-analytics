@@ -14,6 +14,7 @@ import com.scalar.db.analytics.repository.RepositoryTransactionManager;
 import com.scalar.db.analytics.repository.TableRepository;
 import com.scalar.db.analytics.repository.authz.AccessControlEntryRepository;
 import com.scalar.db.analytics.repository.impl.spring.transaction.SpringDataJdbcTransactionContext;
+import com.scalar.db.analytics.schema.SchemaResolver;
 import com.scalar.db.analytics.service.authz.AuthorizationService;
 import com.scalar.db.analytics.usecase.CatalogUseCase;
 import com.scalar.db.analytics.usecase.CatalogUseCaseImpl;
@@ -42,7 +43,8 @@ public class UseCaseConfiguration {
       DataSourceNamespaceTableQueryService<SpringDataJdbcTransactionContext>
           dataSourceNamespaceTableQueryService,
       AccessControlEntryRepository<SpringDataJdbcTransactionContext> aceRepository,
-      AuthorizationService authorizationService) {
+      AuthorizationService authorizationService,
+      SchemaResolver schemaResolver) {
     return new CatalogUseCaseImpl<>(
         catalogRepository,
         dataSourceRepository,
@@ -53,7 +55,8 @@ public class UseCaseConfiguration {
         dataSourceNamespaceQueryService,
         dataSourceNamespaceTableQueryService,
         aceRepository,
-        authorizationService);
+        authorizationService,
+        schemaResolver);
   }
 
   @Bean
@@ -69,7 +72,8 @@ public class UseCaseConfiguration {
       DataSourceNamespaceTableQueryService<SpringDataJdbcTransactionContext>
           dataSourceNamespaceTableQueryService,
       AccessControlEntryRepository<SpringDataJdbcTransactionContext> aceRepository,
-      AuthorizationService authorizationService) {
+      AuthorizationService authorizationService,
+      SchemaResolver schemaResolver) {
     return new DataSourceUseCaseImpl<>(
         catalogRepository,
         dataSourceRepository,
@@ -80,7 +84,8 @@ public class UseCaseConfiguration {
         dataSourceNamespaceQueryService,
         dataSourceNamespaceTableQueryService,
         aceRepository,
-        authorizationService);
+        authorizationService,
+        schemaResolver);
   }
 
   @Bean
