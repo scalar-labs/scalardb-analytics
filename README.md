@@ -29,7 +29,7 @@ The core build publishes its artifacts to Maven Local, and the Spark build resol
 - JDK 25 for the core Gradle build
 
 The repository includes the Gradle wrapper.
-Mill downloads its configured JDK 17 toolchain and build tool version when needed.
+Mill downloads its configured JDK 21 toolchain and build tool version when needed.
 
 ### Build the core artifacts used by Spark
 
@@ -50,7 +50,7 @@ cd ../scalardb-analytics-spark
 ```
 
 The last command builds the Spark 4.1 and Scala 2.13 assembly.
-The connector is built for Spark 4.1 and 4.0 with Scala 2.13, and for Spark 3.5 with Scala 2.12 and 2.13.
+The connector is built for Spark 4.1 and 4.0 with Scala 2.13.
 See the [Spark module README](scalardb-analytics-spark/README.md) for the complete cross-build matrix.
 
 ## Documentation

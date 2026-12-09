@@ -1,5 +1,5 @@
 //| mill-version: 1.0.6
-//| mill-jvm-version: temurin:17
+//| mill-jvm-version: temurin:21
 //| mvnDeps: ["com.goyeau::mill-scalafix::0.6.0"]
 
 /*
@@ -16,7 +16,6 @@ import mill.api.BuildCtx
 
 // Version constants
 object SparkVersions {
-  val v35 = "3.5.9"
   val v40 = "4.0.5"
   val v41 = "4.1.4"
 }
@@ -26,14 +25,11 @@ sealed trait ScalaVersion {
   def short: String
 }
 object ScalaVersion {
-  case object V212 extends ScalaVersion {
-    val short = "2.12"
-  }
   case object V213 extends ScalaVersion {
     val short = "2.13"
   }
 
-  val all = Seq(V212, V213)
+  val all = Seq(V213)
 
   // Define Cross.ToSegments instance for ScalaVersion
   implicit val scalaVersionToSegments: Cross.ToSegments[ScalaVersion] =
@@ -56,14 +52,6 @@ sealed trait SparkVersion {
   def scalaVersions: Map[ScalaVersion, String]
 }
 object SparkVersion {
-  case object V35 extends SparkVersion {
-    val version = SparkVersions.v35
-    val short   = "3.5"
-    val scalaVersions = Map[ScalaVersion, String](
-      ScalaVersion.V212 -> "2.12.18",
-      ScalaVersion.V213 -> "2.13.8"
-    )
-  }
   // Spark 4 is published for Scala 2.13 only.
   case object V40 extends SparkVersion {
     val version       = SparkVersions.v40
@@ -76,16 +64,26 @@ object SparkVersion {
     val scalaVersions = Map[ScalaVersion, String](ScalaVersion.V213 -> "2.13.17")
   }
 
-  val all = Seq(V35, V40, V41)
+  val all = Seq(V40, V41)
 
   // Define Cross.ToSegments instance for SparkVersion
   implicit val sparkVersionToSegments: Cross.ToSegments[SparkVersion] =
     Cross.ToSegments[SparkVersion](v => List(v.short))
 }
 
+// Mill runs on JDK 21 (see the header), and `-release:17` checks only our own code against the Java
+// 17 API, not the dependencies that the connector bundles. The unit tests of one variant therefore
+// run on Java 17, the oldest Java that Spark 4 supports, so that a dependency class they load that
+// needs a newer Java fails them. The variant is Spark 4.0, the older release line. All other tests,
+// including the integration tests, run on Mill's JDK 21.
+object Java17UnitTests extends JavaHomeModule {
+  def jvmId                                 = "temurin:17"
+  val variant: (ScalaVersion, SparkVersion) = (ScalaVersion.V213, SparkVersion.V40)
+}
+
 // WartRemover is a compiler plugin published per full Scala version, and no single release covers
-// every Scala version above (2.13.8 stops at 3.1.8). It is a source-level lint, so it runs on one
-// variant only: the newest, with the latest WartRemover release for its Scala version.
+// every Scala version above. It is a source-level lint, so it runs on one variant only: the newest,
+// with the latest WartRemover release for its Scala version.
 object WartRemover {
   val version                               = "3.6.3"
   val variant: (ScalaVersion, SparkVersion) = (ScalaVersion.V213, SparkVersion.V41)
@@ -190,32 +188,25 @@ trait BaseModule extends ScalaModule with ScalafmtModule with ScalafixModule wit
 
   def scalacOptions = Task {
     val baseOptions = Seq(
+      // Spark 4 runs on Java 17 and 21, and Mill compiles with JDK 21 (see the header). Compile
+      // against the Java 17 API and class file version so the connector also runs on Java 17.
+      "-release:17",
       "-deprecation",
       "-feature",
       "-unchecked",
       "-Xlint"
     )
 
-    // Scala 2.13+ specific warnings
-    val scala213Options = if (scalaVersion().startsWith("2.13")) {
-      Seq(
-        "-Wvalue-discard",
-        "-Wunused:imports",
-        "-Wunused:patvars",
-        "-Wunused:privates",
-        "-Wunused:locals",
-        "-Wunused:explicits",
-        "-Wunused:implicits",
-        "-Wunused:params"
-      )
-    } else {
-      Seq(
-        "-Ywarn-unused:imports",
-        "-Ywarn-unused:privates",
-        "-Ywarn-unused:locals",
-        "-Ywarn-value-discard"
-      )
-    }
+    val warningOptions = Seq(
+      "-Wvalue-discard",
+      "-Wunused:imports",
+      "-Wunused:patvars",
+      "-Wunused:privates",
+      "-Wunused:locals",
+      "-Wunused:explicits",
+      "-Wunused:implicits",
+      "-Wunused:params"
+    )
 
     // WartRemover reports every rule as an error.
     val wartRemoverOptions =
@@ -223,7 +214,7 @@ trait BaseModule extends ScalaModule with ScalafmtModule with ScalafixModule wit
         WartRemover.rules.map(rule => s"-P:wartremover:traverser:org.wartremover.warts.$rule")
       else Seq.empty
 
-    baseOptions ++ scala213Options ++ wartRemoverOptions
+    baseOptions ++ warningOptions ++ wartRemoverOptions
   }
 
   /** Whether this module is compiled with WartRemover (see `WartRemover`). */
@@ -233,10 +224,31 @@ trait BaseModule extends ScalaModule with ScalafmtModule with ScalafixModule wit
     if (wartRemoverEnabled) Seq(mvn"org.wartremover:::wartremover:${WartRemover.version}")
     else Seq.empty[Dep]
 
+  /** The JVM that the unit tests run on, if not Mill's own (see `Java17UnitTests`). */
+  def unitTestJvm: Option[JavaHomeModule]
+
   trait TestBaseModule extends ScalaTests with TestModule.ScalaTest {
     def mvnDeps = Seq(
       mvn"org.scalatest::scalatest:${Versions.scalatest}"
     )
+
+    /** Whether this test module runs on `unitTestJvm`. */
+    def isUnitTest: Boolean = true
+
+    // Test modules take the JVM of the module they test; `javaHome` selects the JVM that both
+    // compiles and runs the tests.
+    override def javaHome = unitTestJvm match {
+      case Some(jvm) if isUnitTest => jvm.javaHome
+      case _                       => super.javaHome
+    }
+
+    // With a `javaHome` of its own, Mill 1.0.6 discovers the tests for parallel runs in a separate
+    // JVM, which never exits because ScalaTest leaves a non-daemon thread running. Running the
+    // tests in a single JVM skips that step.
+    override def testParallelism = Task {
+      val parallel = super.testParallelism()
+      parallel && !(isUnitTest && unitTestJvm.isDefined)
+    }
   }
 }
 
@@ -247,11 +259,8 @@ trait CrossBuildModule extends Cross.Module2[ScalaVersion, SparkVersion] with Ba
 
   def wartRemoverEnabled = (crossValue, crossValue2) == WartRemover.variant
 
-  // The SemanticDB compiler plugin (used by Scalafix and IDEs) is published per full Scala version,
-  // and its releases for Scala 2.13.8 stop at 4.8.10.
-  override def semanticDbVersion = Task {
-    if (scalaVersion() == "2.13.8") "4.8.10" else super.semanticDbVersion()
-  }
+  def unitTestJvm =
+    Option.when((crossValue, crossValue2) == Java17UnitTests.variant)(Java17UnitTests)
 
   // Spark dependencies as compileOnly by default
   override def compileMvnDeps = super.compileMvnDeps() ++ Seq(
@@ -301,44 +310,17 @@ lazy val crossMatrix = for {
 // Define cross modules with new names (no spark- prefix)
 object compat      extends Cross[CompatModule](crossMatrix)
 trait CompatModule extends CrossBuildModule {
-  // Mill appends the Scala version, so the Spark version has to be carried here or the four
-  // cross-build variants collapse onto two coordinates.
+  // Mill appends the Scala version, so the Spark version has to be carried here or the
+  // cross-build variants collapse onto one coordinate.
   def artifactName = Task {
     s"scalardb-analytics-spark-compat-${crossValue2.short}"
-  }
-
-  // Base source directory
-  def baseSources = Task.Sources("src")
-
-  // Scala version specific sources
-  def scalaVersionSources = crossValue match {
-    case ScalaVersion.V212 => Task.Sources("src-2.12")
-    case ScalaVersion.V213 => Task.Sources("src-2.13")
-  }
-
-  // Spark version specific sources. Spark 4.0 and 4.1 share theirs.
-  def sparkVersionSources = crossValue2 match {
-    case SparkVersion.V35                    => Task.Sources("src-spark3.5")
-    case SparkVersion.V40 | SparkVersion.V41 => Task.Sources("src-spark4")
-  }
-
-  // Combine all sources
-  override def sources =
-    baseSources() ++ scalaVersionSources() ++ sparkVersionSources()
-
-  object test extends TestBaseModule {
-    def mvnDeps = super.mvnDeps() ++ Seq(
-      // Add Spark dependencies for tests
-      mvn"org.apache.spark::spark-sql:$sparkVersion",
-      mvn"org.apache.spark::spark-catalyst:$sparkVersion"
-    )
   }
 }
 
 object lib      extends Cross[LibModule](crossMatrix)
 trait LibModule extends CrossBuildModule {
-  // Mill appends the Scala version, so the Spark version has to be carried here or the four
-  // cross-build variants collapse onto two coordinates.
+  // Mill appends the Scala version, so the Spark version has to be carried here or the
+  // cross-build variants collapse onto one coordinate.
   def artifactName = Task {
     s"scalardb-analytics-spark-lib-${crossValue2.short}"
   }
@@ -364,8 +346,8 @@ trait LibModule extends CrossBuildModule {
 // public fat jar is assembled by `sparkAll`, which is what users get from Maven Central.
 object spark      extends Cross[SparkModule](crossMatrix)
 trait SparkModule extends CrossBuildModule {
-  // Mill appends the Scala version, so the Spark version has to be carried here or the four
-  // cross-build variants collapse onto two coordinates.
+  // Mill appends the Scala version, so the Spark version has to be carried here or the
+  // cross-build variants collapse onto one coordinate.
   def artifactName = Task {
     s"scalardb-analytics-spark-${crossValue2.short}"
   }
@@ -413,6 +395,9 @@ trait SparkModule extends CrossBuildModule {
   }
 
   object integrationTest extends TestBaseModule {
+    // Only the unit tests run on Java 17 (see `Java17UnitTests`).
+    override def isUnitTest = false
+
     def mvnDeps = super.mvnDeps() ++ Seq(
       // Test framework
       mvn"org.scalatest::scalatest:${Versions.scalatest}",
@@ -452,9 +437,6 @@ trait SparkModule extends CrossBuildModule {
     override def scalacOptions =
       super
         .scalacOptions()
-        // Value discard warnings: Testcontainers' configure blocks return non-Unit values.
-        // Note: @nowarn annotation is not available in Scala 2.12 (only 2.13+).
-        .filterNot(_ == "-Ywarn-value-discard")
         // Null checks: Integration tests commonly use Java APIs that accept null values
         // (e.g., RegisterDataSourceRequest's null schema parameter).
         .filterNot(_.contains("wartremover:traverser:org.wartremover.warts.Null"))
@@ -648,7 +630,11 @@ trait SparkAllModule extends CrossBuildModule with SonatypeCentralPublishModule 
     Rule.Relocate("com.google.protobuf.**", "com.scalar.db.relocated.google.protobuf.@1"),
     Rule.Relocate("io.grpc.**", "com.scalar.db.relocated.io.grpc.@1"),
     Rule.Relocate("com.zaxxer.hikari.**", "com.scalar.db.relocated.com.zaxxer.hikari.@1"),
-    // These two relocations are required for Azure Synapse Analytics
+    // Spark and the platforms that run it put their own Jackson and commons-pool2 on the
+    // classpath, so bundled copies are relocated to keep them apart. Spark ships Jackson, and
+    // Microsoft Fabric Runtime 2.0 also ships commons-pool2 (2.12.1). The commons-pool2 rule
+    // matches nothing today: it came in through commons-dbcp2 in ScalarDB 3.17, and ScalarDB has
+    // used HikariCP since 3.18. It is kept so that a dependency that brings it back is relocated.
     Rule.Relocate(
       "org.apache.commons.pool2.**",
       "com.scalar.db.relocated.org.apache.commons.pool2.@1"
@@ -716,8 +702,8 @@ trait SparkAllModule extends CrossBuildModule with SonatypeCentralPublishModule 
 object datasource extends Module {
   object scalardb                extends Cross[ScalarDbDataSourceModule](crossMatrix)
   trait ScalarDbDataSourceModule extends CrossBuildModule {
-    // Mill appends the Scala version, so the Spark version has to be carried here or the four
-    // cross-build variants collapse onto two coordinates.
+    // Mill appends the Scala version, so the Spark version has to be carried here or the
+    // cross-build variants collapse onto one coordinate.
     def artifactName = Task {
       s"scalardb-analytics-spark-datasource-scalardb-${crossValue2.short}"
     }
@@ -740,8 +726,8 @@ object datasource extends Module {
 
   object dynamodb                extends Cross[DynamoDbDataSourceModule](crossMatrix)
   trait DynamoDbDataSourceModule extends CrossBuildModule {
-    // Mill appends the Scala version, so the Spark version has to be carried here or the four
-    // cross-build variants collapse onto two coordinates.
+    // Mill appends the Scala version, so the Spark version has to be carried here or the
+    // cross-build variants collapse onto one coordinate.
     def artifactName = Task {
       s"scalardb-analytics-spark-datasource-dynamodb-${crossValue2.short}"
     }
@@ -864,8 +850,8 @@ object licenseReport extends Module {
 
 /** Collect all test reports from all modules and copy them to Task.dest directory.
   *
-  * This task collects test reports from all modules (spark, compat, lib, datasource). Reports are
-  * organized by module path preserving the original structure.
+  * This task collects test reports from all modules (spark, lib, datasource). Reports are organized
+  * by module path preserving the original structure.
   *
   * Usage: ./mill collectTestReports Output location: out/collectTestReports.dest/
   */
@@ -964,7 +950,6 @@ trait CiTestModule extends Cross.Module2[ScalaVersion, SparkVersion] {
   }
 
   private val testModules: Seq[TestModule.ScalaTest] = Seq(
-    compat(scalaVer, sparkVer).test,
     lib(scalaVer, sparkVer).test,
     datasource.scalardb(scalaVer, sparkVer).test,
     datasource.dynamodb(scalaVer, sparkVer).test,
