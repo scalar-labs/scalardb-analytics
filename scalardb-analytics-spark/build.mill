@@ -18,6 +18,8 @@ import mill.api.BuildCtx
 object SparkVersions {
   val v40 = "4.0.5"
   val v41 = "4.1.4"
+  val v42 = "4.2.1"
+  val v43 = "4.3.0"
 }
 
 // Type-safe version representations
@@ -63,8 +65,18 @@ object SparkVersion {
     val short         = "4.1"
     val scalaVersions = Map[ScalaVersion, String](ScalaVersion.V213 -> "2.13.17")
   }
+  case object V42 extends SparkVersion {
+    val version       = SparkVersions.v42
+    val short         = "4.2"
+    val scalaVersions = Map[ScalaVersion, String](ScalaVersion.V213 -> "2.13.18")
+  }
+  case object V43 extends SparkVersion {
+    val version       = SparkVersions.v43
+    val short         = "4.3"
+    val scalaVersions = Map[ScalaVersion, String](ScalaVersion.V213 -> "2.13.18")
+  }
 
-  val all = Seq(V40, V41)
+  val all = Seq(V40, V41, V42, V43)
 
   // Define Cross.ToSegments instance for SparkVersion
   implicit val sparkVersionToSegments: Cross.ToSegments[SparkVersion] =
@@ -74,7 +86,7 @@ object SparkVersion {
 // Mill runs on JDK 21 (see the header), and `-release:17` checks only our own code against the Java
 // 17 API, not the dependencies that the connector bundles. The unit tests of one variant therefore
 // run on Java 17, the oldest Java that Spark 4 supports, so that a dependency class they load that
-// needs a newer Java fails them. The variant is Spark 4.0, the older release line. All other tests,
+// needs a newer Java fails them. The variant is Spark 4.0, the oldest release line. All other tests,
 // including the integration tests, run on Mill's JDK 21.
 object Java17UnitTests extends JavaHomeModule {
   def jvmId                                 = "temurin:17"
@@ -86,7 +98,7 @@ object Java17UnitTests extends JavaHomeModule {
 // with the latest WartRemover release for its Scala version.
 object WartRemover {
   val version                               = "3.6.3"
-  val variant: (ScalaVersion, SparkVersion) = (ScalaVersion.V213, SparkVersion.V41)
+  val variant: (ScalaVersion, SparkVersion) = (ScalaVersion.V213, SparkVersion.V43)
 
   val rules = Seq(
     // Type safety
