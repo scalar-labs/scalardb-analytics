@@ -45,7 +45,7 @@ Version locations referenced below:
 
 ### Verification
 
-- [ ] `scalardb-analytics-spark-all` published to Maven Central for both Spark variants (`4.0_2.13` and `4.1_2.13`)
+- [ ] `scalardb-analytics-spark-all` published to Maven Central for every Spark variant (`4.0_2.13`, `4.1_2.13`, `4.2_2.13`, and `4.3_2.13`)
 - [ ] CLI and server images pushed to GHCR
 - [ ] GitHub release created with notes, the CLI JAR, and `scalardb-analytics-status-codes.mdx` attached
 

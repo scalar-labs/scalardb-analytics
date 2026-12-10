@@ -50,7 +50,7 @@ cd ../scalardb-analytics-spark
 ```
 
 The last command builds the Spark 4.1 and Scala 2.13 assembly.
-The connector is built for Spark 4.1 and 4.0 with Scala 2.13.
+The connector is built for Spark 4.3, 4.2, 4.1, and 4.0 with Scala 2.13.
 See the [Spark module README](scalardb-analytics-spark/README.md) for the complete cross-build matrix.
 
 ## Documentation
