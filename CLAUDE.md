@@ -54,7 +54,7 @@ ScalarDB Analytics enables analytical queries across heterogeneous databases man
 
 **Spark module (Java 21, targets Java 17)**: Mill build uses `temurin:21` and compiles with `-release:17`.
 
-> **Note**: The Spark Mill JVM is `temurin:21` because Spark 4.0 and 4.1 run on Java 17 and 21 only: 21 is the newest version both support, and Microsoft Fabric Runtime 2.0 runs on it. Java 25 is not a target until every supported Spark release supports it (Spark 4.0 and 4.1 do not). The Scala compiler uses `-release:17` so the connector still runs on Java 17, the oldest version Spark 4 supports. `-release:17` checks only the connector's own code, so the unit tests of the `[2.13,4.0]` variant run on `temurin:17` (`Java17UnitTests` in `build.mill`): a dependency class that they load and that needs a newer Java fails them. The integration tests run on JDK 21.
+> **Note**: The Spark Mill JVM is `temurin:21` because Spark 4.0 and 4.1 run on Java 17 and 21 only: 21 is the newest version that every supported Spark release supports, and Microsoft Fabric Runtime 2.0 runs on it. Spark 4.2 and 4.3 also run on Java 25, but Java 25 is not the Mill JVM until every supported Spark release supports it (Spark 4.0 and 4.1 do not). The Scala compiler uses `-release:17` so the connector still runs on Java 17, the oldest version Spark 4 supports. `-release:17` checks only the connector's own code, so the unit tests of the `[2.13,4.0]` variant run on `temurin:17` (`Java17UnitTests` in `build.mill`): a dependency class that they load and that needs a newer Java fails them. The unit tests of the `[2.13,4.2]` variant run on `temurin:25` (`Java25UnitTests`), the Java that Google Cloud Dataproc runs Spark 4.2 on. The integration tests run on JDK 21.
 
 ### Build Dependencies
 

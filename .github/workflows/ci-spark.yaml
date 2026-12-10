@@ -117,7 +117,7 @@ jobs:
       matrix:
         # Spark 4 is published for Scala 2.13 only.
         scala-version: ["2.13"]
-        spark-version: ["4.0", "4.1"]
+        spark-version: ["4.0", "4.1", "4.2", "4.3"]
 
     steps:
       - name: Check out the repo
@@ -206,7 +206,7 @@ jobs:
       matrix:
         # Spark 4 is published for Scala 2.13 only.
         scala-version: ["2.13"]
-        spark-version: ["4.0", "4.1"]
+        spark-version: ["4.0", "4.1", "4.2", "4.3"]
 
     steps:
       - name: Check out the repo
