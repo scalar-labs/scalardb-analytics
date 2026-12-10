@@ -220,7 +220,7 @@ trait BaseModule extends ScalaModule with ScalafmtModule with ScalafixModule wit
 
   def scalacOptions = Task {
     val baseOptions = Seq(
-      // Spark 4 runs on Java 17 and 21, and Mill compiles with JDK 21 (see the header). Compile
+      // Spark 4 runs on Java 17 and newer, and Mill compiles with JDK 21 (see the header). Compile
       // against the Java 17 API and class file version so the connector also runs on Java 17.
       "-release:17",
       "-deprecation",
@@ -427,7 +427,7 @@ trait SparkModule extends CrossBuildModule {
   }
 
   object integrationTest extends TestBaseModule {
-    // Only the unit tests run on Java 17 (see `Java17UnitTests`).
+    // Only the unit tests run on a JVM other than Mill's (see `UnitTestJvm`).
     override def isUnitTest = false
 
     def mvnDeps = super.mvnDeps() ++ Seq(
