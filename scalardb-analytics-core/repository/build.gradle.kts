@@ -18,6 +18,7 @@ dependencies {
     implementation(project(":lib"))
     implementation(project(":api"))
     implementation(project(":domain"))
+    implementation(project(":repository-transaction"))
     implementation(libs.guava)
     implementation(libs.slf4j)
 }

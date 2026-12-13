@@ -5,7 +5,7 @@
 package com.scalar.db.analytics.repository.authz;
 
 import com.scalar.db.analytics.domain.authz.RoleAssignment;
-import com.scalar.db.analytics.repository.RepositoryTransactionContext;
+import com.scalar.db.analytics.repository.transaction.RepositoryTransactionContext;
 import java.util.List;
 import java.util.UUID;
 

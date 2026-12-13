@@ -21,6 +21,7 @@ dependencies {
     implementation(project(":usecase"))
     implementation(project(":service"))
     implementation(project(":repository"))
+    implementation(project(":repository-transaction"))
     implementation(project(":schema-resolver"))
     implementation(libs.guava)
     implementation(libs.caffeine)

@@ -5,7 +5,7 @@
 package com.scalar.db.analytics.repository.auth.internal;
 
 import com.scalar.db.analytics.domain.auth.internal.InternalCredential;
-import com.scalar.db.analytics.repository.RepositoryTransactionContext;
+import com.scalar.db.analytics.repository.transaction.RepositoryTransactionContext;
 import java.util.Optional;
 
 /**

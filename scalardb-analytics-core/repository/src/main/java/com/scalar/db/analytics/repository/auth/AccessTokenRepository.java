@@ -5,7 +5,7 @@
 package com.scalar.db.analytics.repository.auth;
 
 import com.scalar.db.analytics.domain.auth.IssuedToken;
-import com.scalar.db.analytics.repository.RepositoryTransactionContext;
+import com.scalar.db.analytics.repository.transaction.RepositoryTransactionContext;
 import java.util.Optional;
 import java.util.UUID;
 
