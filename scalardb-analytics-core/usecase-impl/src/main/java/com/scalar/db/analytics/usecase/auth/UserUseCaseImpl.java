@@ -17,8 +17,6 @@ import com.scalar.db.analytics.domain.auth.internal.InternalCredential;
 import com.scalar.db.analytics.domain.authz.AccessControlEntry;
 import com.scalar.db.analytics.domain.authz.GranteeType;
 import com.scalar.db.analytics.domain.authz.RoleAssignment;
-import com.scalar.db.analytics.repository.RepositoryTransactionContext;
-import com.scalar.db.analytics.repository.RepositoryTransactionManager;
 import com.scalar.db.analytics.repository.auth.AccessTokenRepository;
 import com.scalar.db.analytics.repository.auth.AuthUserRepository;
 import com.scalar.db.analytics.repository.auth.PasswordIdentityRepository;
@@ -26,6 +24,8 @@ import com.scalar.db.analytics.repository.auth.internal.InternalCredentialReposi
 import com.scalar.db.analytics.repository.authz.AccessControlEntryRepository;
 import com.scalar.db.analytics.repository.authz.RoleAssignmentRepository;
 import com.scalar.db.analytics.repository.authz.RoleRepository;
+import com.scalar.db.analytics.repository.transaction.RepositoryTransactionContext;
+import com.scalar.db.analytics.repository.transaction.RepositoryTransactionManager;
 import com.scalar.db.analytics.service.authz.AuthorizationService;
 import com.scalar.db.analytics.usecase.auth.internal.UserCascadeHelper;
 import java.util.ArrayList;

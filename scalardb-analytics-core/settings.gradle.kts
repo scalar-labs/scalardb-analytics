@@ -52,6 +52,7 @@ include(
     "domain",
     "lib",
     "repository",
+    "repository-transaction",
     "repository-impl-spring-data-jdbc",
     "service",
     "usecase",

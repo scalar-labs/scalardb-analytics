@@ -4,7 +4,6 @@
  */
 package com.scalar.db.analytics.server.config.auth;
 
-import com.scalar.db.analytics.repository.RepositoryTransactionManager;
 import com.scalar.db.analytics.repository.auth.AccessTokenRepository;
 import com.scalar.db.analytics.repository.auth.AuthUserRepository;
 import com.scalar.db.analytics.repository.auth.PasswordIdentityRepository;
@@ -12,6 +11,7 @@ import com.scalar.db.analytics.repository.auth.internal.InternalCredentialReposi
 import com.scalar.db.analytics.repository.authz.AccessControlEntryRepository;
 import com.scalar.db.analytics.repository.authz.RoleAssignmentRepository;
 import com.scalar.db.analytics.repository.impl.spring.transaction.SpringDataJdbcTransactionContext;
+import com.scalar.db.analytics.repository.transaction.RepositoryTransactionManager;
 import com.scalar.db.analytics.server.grpc.InternalUserDirectoryServiceImpl;
 import com.scalar.db.analytics.service.authz.AuthorizationService;
 import com.scalar.db.analytics.usecase.auth.PasswordAuthenticationBackend;

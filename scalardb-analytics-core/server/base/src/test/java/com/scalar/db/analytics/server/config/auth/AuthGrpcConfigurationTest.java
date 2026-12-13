@@ -8,7 +8,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import com.scalar.db.analytics.grpc.generated.auth.v1.InternalUserDirectoryServiceGrpc.InternalUserDirectoryServiceImplBase;
-import com.scalar.db.analytics.repository.RepositoryTransactionManager;
 import com.scalar.db.analytics.repository.auth.AccessTokenRepository;
 import com.scalar.db.analytics.repository.auth.AuthUserRepository;
 import com.scalar.db.analytics.repository.auth.PasswordIdentityRepository;
@@ -16,6 +15,7 @@ import com.scalar.db.analytics.repository.auth.internal.InternalCredentialReposi
 import com.scalar.db.analytics.repository.authz.AccessControlEntryRepository;
 import com.scalar.db.analytics.repository.authz.RoleAssignmentRepository;
 import com.scalar.db.analytics.repository.authz.RoleRepository;
+import com.scalar.db.analytics.repository.transaction.RepositoryTransactionManager;
 import com.scalar.db.analytics.server.auth.ScalarDbClusterPasswordBackend;
 import com.scalar.db.analytics.server.config.ServerTlsProperties;
 import com.scalar.db.analytics.server.grpc.InternalUserDirectoryServiceImpl;

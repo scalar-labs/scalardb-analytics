@@ -43,6 +43,7 @@ server/base (gRPC + DI) --> usecase-impl --> service --> repository
 | `usecase/` | Interfaces for application operations |
 | `usecase-impl/` | Implementations that coordinate domain and repository operations |
 | `repository/` | Data-access interfaces |
+| `repository-transaction/` | Transaction contract of the data-access interfaces: the transaction context and manager, and how transaction failures are reported |
 | `repository-impl-spring-data-jdbc/` | Spring Data JDBC repository implementation |
 | [`grpc/`](grpc/README.md) | Protocol Buffers definitions and generated gRPC stubs |
 | `grpc-common/` | Shared gRPC utilities |

@@ -6,10 +6,10 @@ package com.scalar.db.analytics.server.config.auth;
 
 import com.scalar.db.analytics.grpc.generated.scalardb.cluster.rpc.v1.DistributedTransactionAdminGrpc;
 import com.scalar.db.analytics.repository.NamespaceRepository;
-import com.scalar.db.analytics.repository.RepositoryTransactionManager;
 import com.scalar.db.analytics.repository.TableRepository;
 import com.scalar.db.analytics.repository.auth.PasswordIdentityRepository;
 import com.scalar.db.analytics.repository.impl.spring.transaction.SpringDataJdbcTransactionContext;
+import com.scalar.db.analytics.repository.transaction.RepositoryTransactionManager;
 import com.scalar.db.analytics.server.auth.InMemoryBackendTokenStore;
 import com.scalar.db.analytics.server.auth.ScalarDbAuthorizationDelegateImpl;
 import com.scalar.db.analytics.server.auth.ScalarDbPrivilegeClientImpl;
