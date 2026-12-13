@@ -19,9 +19,14 @@ gh issue create --title "Release X.Y.Z" --body-file "${TMPDIR:-/tmp}/release-iss
 ## 2. Branch and tag model
 
 - `main` carries the next development version and always ends in `-SNAPSHOT`.
-- `release/X.Y` is the maintenance branch for a minor line. It is created from the release commit and stays on the released version; it is never returned to a SNAPSHOT.
+- `release/X.Y` is the maintenance branch for a minor line. It is created from the release commit and stays on the released version; it is never returned to a SNAPSHOT. The newest line has one too: once `main` moves on to `X.(Y+1).0-SNAPSHOT`, it can no longer carry a patch for `X.Y`.
+- `release/3.20` was not created at the 3.20.0 release; it was cut afterwards from `v3.20.0`.
 - Git tags are annotated and **v-prefixed**: `vX.Y.Z`. Docker image tags are not — `scalardb-analytics-core/docker/{cli,server}/Makefile` strips the `v` via `$(patsubst v%,%,$(shell git describe --tags --always))`, so images are published as `X.Y.Z`.
 - `CHANGELOG.md` version headings are also v-prefixed (`## [vX.Y.Z]`) because `release.yaml` looks up the heading using the tag name verbatim.
+
+### Supported lines
+
+The newest minor line and the three minor lines before it are maintained, the same lines as in the Enterprise repository. With 3.21 the newest, those are 3.21, 3.20, 3.19 and 3.18; releasing 3.21.0 ends support for 3.17. This repository's first release is 3.20.0, so lines before 3.20 have no branch here: the Enterprise repository's `release/3.19` and earlier predate the split and hold this code themselves. A line keeps its branch and its Dependabot block until it drops out of support; then remove the block (section 7) and delete the branch. Its tags keep every release it shipped.
 
 ## 3. Where versions live
 
@@ -62,8 +67,9 @@ rg -n '^scalardb = "|val scalardb ' \
    ```
 7. **Roll over the `Next release` milestone** to `vX.Y.0`, as described in [Issue workflow](../../../docs/issue-workflow.md#at-each-release).
 8. **Return `main` to `X.(Y+1).0-SNAPSHOT`.** This is the step that gets forgotten — see section 6.
-9. **Verify the outputs** listed in the tracking issue.
-10. **Hand over to the Enterprise release**, which moves its submodule to this `vX.Y.0` tag.
+9. **Update the Dependabot configuration** on `main` — see section 7. Add the block for `release/X.Y`, and retire the line that drops out of support (section 2).
+10. **Verify the outputs** listed in the tracking issue.
+11. **Hand over to the Enterprise release**, which moves its submodule to this `vX.Y.0` tag.
 
 ## 5. Patch release (X.Y.Z, Z > 0)
 
@@ -90,7 +96,7 @@ The window opens the moment the release PR lands on `main`, not when the tag is 
 
 Dependabot is configured only for the `docker` ecosystem: it proposes updates of the base images pinned in the Dockerfiles, on `main` and on each release branch. Dependabot reads `.github/dependabot.yml` only on the default branch, so a release branch receives updates only if `main` carries a block for it.
 
-After creating `release/X.Y` (section 4, step 5), open a PR against `main` that copies the `docker` block in `.github/dependabot.yml`, adds `target-branch: "release/X.Y"` to the copy, and renames its group to `container images on branch X.Y`. Add the block only once the branch exists on the remote. Remove the block when the release branch is no longer maintained.
+After creating `release/X.Y` (section 4, step 5), open a PR against `main` that copies the `docker` block in `.github/dependabot.yml`, adds `target-branch: "release/X.Y"` to the copy, and renames its group to `container images on branch X.Y`. Add the block only once the branch exists on the remote. Remove the block when the line drops out of support (section 2).
 
 **Skipping this does not break anything loudly.** A release branch without a block simply stops receiving base image updates, and nothing reports it.
 
