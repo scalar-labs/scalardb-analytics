@@ -29,7 +29,7 @@ import com.scalar.db.analytics.grpc.generated.table.v1.ListTablesResponse;
 import com.scalar.db.analytics.grpc.generated.table.v1.TableServiceGrpc;
 import com.scalar.db.analytics.grpc.generated.table.v1.TableServiceGrpc.TableServiceBlockingStub;
 import com.scalar.db.analytics.grpc.mapper.table.TableMapper;
-import com.scalar.db.analytics.usecase.TableUseCase;
+import com.scalar.db.analytics.physicalcatalog.TableUseCase;
 import io.grpc.Channel;
 import io.grpc.Context;
 import io.grpc.Contexts;

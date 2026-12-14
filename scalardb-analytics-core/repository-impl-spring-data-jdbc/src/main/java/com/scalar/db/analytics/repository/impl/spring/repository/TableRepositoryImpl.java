@@ -12,7 +12,7 @@ import com.scalar.db.analytics.api.error.AnalyticsException;
 import com.scalar.db.analytics.api.model.Table;
 import com.scalar.db.analytics.api.model.TableDetail;
 import com.scalar.db.analytics.api.model.TableInfo;
-import com.scalar.db.analytics.repository.TableRepository;
+import com.scalar.db.analytics.physicalcatalog.TableRepository;
 import com.scalar.db.analytics.repository.impl.spring.exception.SpringDataJdbcErrorMapper;
 import com.scalar.db.analytics.repository.impl.spring.repository.jdbc.ColumnEntity;
 import com.scalar.db.analytics.repository.impl.spring.repository.jdbc.ColumnJdbcRepository;

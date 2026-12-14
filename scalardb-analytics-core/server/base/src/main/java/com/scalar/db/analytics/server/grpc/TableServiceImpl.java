@@ -14,7 +14,7 @@ import com.scalar.db.analytics.grpc.generated.table.v1.ListTablesRequest;
 import com.scalar.db.analytics.grpc.generated.table.v1.ListTablesResponse;
 import com.scalar.db.analytics.grpc.generated.table.v1.TableServiceGrpc.TableServiceImplBase;
 import com.scalar.db.analytics.grpc.mapper.table.TableMapper;
-import com.scalar.db.analytics.usecase.TableUseCase;
+import com.scalar.db.analytics.physicalcatalog.TableUseCase;
 import io.grpc.stub.StreamObserver;
 import java.util.UUID;
 

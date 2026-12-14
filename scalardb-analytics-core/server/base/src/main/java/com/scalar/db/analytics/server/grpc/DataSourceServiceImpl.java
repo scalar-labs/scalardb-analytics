@@ -21,7 +21,7 @@ import com.scalar.db.analytics.grpc.generated.datasource.v1.RegisterResponse;
 import com.scalar.db.analytics.grpc.mapper.RequestMapper;
 import com.scalar.db.analytics.grpc.mapper.datasource.DataSourceMapper;
 import com.scalar.db.analytics.grpc.mapper.datasource.SkippedColumnMapper;
-import com.scalar.db.analytics.usecase.DataSourceUseCase;
+import com.scalar.db.analytics.physicalcatalog.DataSourceUseCase;
 import io.grpc.stub.StreamObserver;
 import java.util.Objects;
 import java.util.UUID;

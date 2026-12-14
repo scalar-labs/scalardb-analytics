@@ -23,7 +23,7 @@ import com.scalar.db.analytics.grpc.generated.datasource.v1.RegisterResponse;
 import com.scalar.db.analytics.grpc.generated.datasource.v1.SkippedColumnWarning;
 import com.scalar.db.analytics.grpc.mapper.RequestMapper;
 import com.scalar.db.analytics.grpc.mapper.datasource.DataSourceMapper;
-import com.scalar.db.analytics.usecase.DataSourceUseCase;
+import com.scalar.db.analytics.physicalcatalog.DataSourceUseCase;
 import io.grpc.Channel;
 import io.grpc.Context;
 import io.grpc.Contexts;

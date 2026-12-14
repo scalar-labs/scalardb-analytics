@@ -4,7 +4,7 @@ Spring Data JDBC implementation of the ScalarDB Analytics repository layer.
 
 ## Overview
 
-This module provides a Spring Data JDBC-based implementation of the repository interfaces defined in the `repository` module. It supports multiple RDBMSs (PostgreSQL, MySQL, SQL Server, Oracle) with a vendor-neutral schema design.
+This module provides a Spring Data JDBC-based implementation of the repository interfaces defined in the `auth` and `physical-catalog` modules. It supports multiple RDBMSs (PostgreSQL, MySQL, SQL Server, Oracle) with a vendor-neutral schema design.
 
 ## Architecture
 
