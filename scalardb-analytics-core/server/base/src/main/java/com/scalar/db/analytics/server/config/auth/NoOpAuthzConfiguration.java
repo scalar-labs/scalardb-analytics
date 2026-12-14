@@ -4,8 +4,8 @@
  */
 package com.scalar.db.analytics.server.config.auth;
 
-import com.scalar.db.analytics.service.authz.AuthorizationService;
-import com.scalar.db.analytics.service.authz.NoOpAuthorizationService;
+import com.scalar.db.analytics.auth.authz.AuthorizationService;
+import com.scalar.db.analytics.auth.authz.NoOpAuthorizationService;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

@@ -4,18 +4,18 @@
  */
 package com.scalar.db.analytics.server.config.auth;
 
+import com.scalar.db.analytics.auth.authn.BackendTokenStore;
+import com.scalar.db.analytics.auth.authn.PasswordIdentityRepository;
+import com.scalar.db.analytics.auth.authz.ScalarDbAuthorizationDelegate;
+import com.scalar.db.analytics.auth.authz.ScalarDbPrivilegeClient;
 import com.scalar.db.analytics.grpc.generated.scalardb.cluster.rpc.v1.DistributedTransactionAdminGrpc;
 import com.scalar.db.analytics.repository.NamespaceRepository;
 import com.scalar.db.analytics.repository.TableRepository;
-import com.scalar.db.analytics.repository.auth.PasswordIdentityRepository;
 import com.scalar.db.analytics.repository.impl.spring.transaction.SpringDataJdbcTransactionContext;
 import com.scalar.db.analytics.repository.transaction.RepositoryTransactionManager;
 import com.scalar.db.analytics.server.auth.InMemoryBackendTokenStore;
 import com.scalar.db.analytics.server.auth.ScalarDbAuthorizationDelegateImpl;
 import com.scalar.db.analytics.server.auth.ScalarDbPrivilegeClientImpl;
-import com.scalar.db.analytics.service.authz.ScalarDbAuthorizationDelegate;
-import com.scalar.db.analytics.service.authz.ScalarDbPrivilegeClient;
-import com.scalar.db.analytics.usecase.auth.BackendTokenStore;
 import io.grpc.ManagedChannel;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;

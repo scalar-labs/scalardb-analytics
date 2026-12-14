@@ -49,12 +49,11 @@ dependencyResolutionManagement {
 rootProject.name = "scalardb-analytics"
 include(
     "api",
-    "domain",
+    "auth",
     "lib",
     "repository",
     "repository-transaction",
     "repository-impl-spring-data-jdbc",
-    "service",
     "usecase",
     "usecase-impl",
     "schema-resolver",

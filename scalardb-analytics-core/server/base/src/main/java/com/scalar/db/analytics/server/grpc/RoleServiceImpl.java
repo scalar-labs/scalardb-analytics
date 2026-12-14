@@ -4,7 +4,8 @@
  */
 package com.scalar.db.analytics.server.grpc;
 
-import com.scalar.db.analytics.domain.authz.Role;
+import com.scalar.db.analytics.auth.authz.Role;
+import com.scalar.db.analytics.auth.authz.RoleUseCase;
 import com.scalar.db.analytics.grpc.generated.auth.v1.CreateRoleRequest;
 import com.scalar.db.analytics.grpc.generated.auth.v1.CreateRoleResponse;
 import com.scalar.db.analytics.grpc.generated.auth.v1.DeleteRoleByIdRequest;
@@ -23,7 +24,6 @@ import com.scalar.db.analytics.grpc.generated.auth.v1.RevokeRoleRequest;
 import com.scalar.db.analytics.grpc.generated.auth.v1.RevokeRoleResponse;
 import com.scalar.db.analytics.grpc.generated.auth.v1.RoleServiceGrpc.RoleServiceImplBase;
 import com.scalar.db.analytics.server.grpc.mapper.auth.RoleMapper;
-import com.scalar.db.analytics.usecase.authz.RoleUseCase;
 import java.util.UUID;
 
 public class RoleServiceImpl extends RoleServiceImplBase {

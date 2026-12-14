@@ -8,10 +8,10 @@ import static com.scalar.db.analytics.repository.impl.spring.constants.EntityTyp
 
 import com.scalar.db.analytics.api.error.AnalyticsErrorCode;
 import com.scalar.db.analytics.api.error.AnalyticsException;
-import com.scalar.db.analytics.domain.authz.AccessControlEntry;
-import com.scalar.db.analytics.domain.authz.GranteeType;
-import com.scalar.db.analytics.domain.authz.Permission;
-import com.scalar.db.analytics.repository.authz.AccessControlEntryRepository;
+import com.scalar.db.analytics.auth.authz.AccessControlEntry;
+import com.scalar.db.analytics.auth.authz.AccessControlEntryRepository;
+import com.scalar.db.analytics.auth.authz.GranteeType;
+import com.scalar.db.analytics.auth.authz.Permission;
 import com.scalar.db.analytics.repository.impl.spring.exception.SpringDataJdbcErrorMapper;
 import com.scalar.db.analytics.repository.impl.spring.repository.jdbc.authz.AccessControlEntryEntity;
 import com.scalar.db.analytics.repository.impl.spring.repository.jdbc.authz.AccessControlEntryJdbcRepository;

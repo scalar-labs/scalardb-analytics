@@ -9,15 +9,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.scalar.db.analytics.api.auth.AccessToken;
 import com.scalar.db.analytics.api.auth.PasswordCredential;
 import com.scalar.db.analytics.api.error.AnalyticsException;
-import com.scalar.db.analytics.domain.authz.GranteeType;
-import com.scalar.db.analytics.domain.authz.Permission;
-import com.scalar.db.analytics.domain.authz.ResourceRef;
-import com.scalar.db.analytics.domain.authz.ResourceType;
+import com.scalar.db.analytics.auth.UserUseCase;
+import com.scalar.db.analytics.auth.authz.AuthorizationService;
+import com.scalar.db.analytics.auth.authz.GranteeType;
+import com.scalar.db.analytics.auth.authz.Permission;
+import com.scalar.db.analytics.auth.authz.PermissionRequirement;
+import com.scalar.db.analytics.auth.authz.ResourceRef;
+import com.scalar.db.analytics.auth.authz.ResourceType;
 import com.scalar.db.analytics.server.support.UseCaseIntegrationTestBase;
-import com.scalar.db.analytics.service.authz.AuthorizationService;
-import com.scalar.db.analytics.service.authz.PermissionRequirement;
 import com.scalar.db.analytics.usecase.CatalogUseCase;
-import com.scalar.db.analytics.usecase.auth.UserUseCase;
 import com.scalar.db.analytics.usecase.authz.PermissionUseCase;
 import java.util.List;
 import java.util.Set;
@@ -42,7 +42,7 @@ class AuthorizationServiceIntegrationTest extends UseCaseIntegrationTestBase {
   static void setUpTestData(
       @Autowired UserUseCase userUseCase,
       @Autowired CatalogUseCase catalogUseCase,
-      @Autowired com.scalar.db.analytics.usecase.auth.AuthenticationUseCase authenticationUseCase) {
+      @Autowired com.scalar.db.analytics.auth.authn.AuthenticationUseCase authenticationUseCase) {
     AccessToken adminToken =
         authenticationUseCase.authenticateWithPassword(
             new PasswordCredential(ADMIN_USERNAME, ADMIN_PASSWORD));
@@ -64,7 +64,7 @@ class AuthorizationServiceIntegrationTest extends UseCaseIntegrationTestBase {
   static void cleanUpTestData(
       @Autowired UserUseCase userUseCase,
       @Autowired CatalogUseCase catalogUseCase,
-      @Autowired com.scalar.db.analytics.usecase.auth.AuthenticationUseCase authenticationUseCase) {
+      @Autowired com.scalar.db.analytics.auth.authn.AuthenticationUseCase authenticationUseCase) {
     AccessToken adminToken =
         authenticationUseCase.authenticateWithPassword(
             new PasswordCredential(ADMIN_USERNAME, ADMIN_PASSWORD));

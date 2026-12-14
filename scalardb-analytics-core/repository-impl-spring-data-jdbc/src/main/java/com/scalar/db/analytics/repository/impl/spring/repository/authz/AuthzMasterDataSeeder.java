@@ -4,8 +4,8 @@
  */
 package com.scalar.db.analytics.repository.impl.spring.repository.authz;
 
-import com.scalar.db.analytics.domain.authz.Permission;
-import com.scalar.db.analytics.domain.authz.ResourceType;
+import com.scalar.db.analytics.auth.authz.Permission;
+import com.scalar.db.analytics.auth.authz.ResourceType;
 import com.scalar.db.analytics.repository.impl.spring.repository.jdbc.authz.PermissionEntity;
 import com.scalar.db.analytics.repository.impl.spring.repository.jdbc.authz.PermissionJdbcRepository;
 import com.scalar.db.analytics.repository.impl.spring.repository.jdbc.authz.ResourceTypeEntity;

@@ -9,7 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.scalar.db.analytics.api.error.AnalyticsErrorCode;
 import com.scalar.db.analytics.api.error.AnalyticsException;
 import com.scalar.db.analytics.api.model.Catalog;
-import com.scalar.db.analytics.domain.authz.Role;
+import com.scalar.db.analytics.auth.authz.Role;
 import com.scalar.db.analytics.repository.impl.spring.repository.authz.RoleRepositoryImpl;
 import com.scalar.db.analytics.repository.impl.spring.support.AbstractScalarDbIntegrationTest;
 import java.util.ArrayList;

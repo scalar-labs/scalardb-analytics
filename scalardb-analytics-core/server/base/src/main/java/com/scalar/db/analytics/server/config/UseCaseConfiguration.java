@@ -4,6 +4,8 @@
  */
 package com.scalar.db.analytics.server.config;
 
+import com.scalar.db.analytics.auth.authz.AccessControlEntryRepository;
+import com.scalar.db.analytics.auth.authz.AuthorizationService;
 import com.scalar.db.analytics.repository.CatalogRepository;
 import com.scalar.db.analytics.repository.DataSourceNamespaceQueryService;
 import com.scalar.db.analytics.repository.DataSourceNamespaceTableQueryService;
@@ -11,11 +13,9 @@ import com.scalar.db.analytics.repository.DataSourceQueryService;
 import com.scalar.db.analytics.repository.DataSourceRepository;
 import com.scalar.db.analytics.repository.NamespaceRepository;
 import com.scalar.db.analytics.repository.TableRepository;
-import com.scalar.db.analytics.repository.authz.AccessControlEntryRepository;
 import com.scalar.db.analytics.repository.impl.spring.transaction.SpringDataJdbcTransactionContext;
 import com.scalar.db.analytics.repository.transaction.RepositoryTransactionManager;
 import com.scalar.db.analytics.schema.SchemaResolver;
-import com.scalar.db.analytics.service.authz.AuthorizationService;
 import com.scalar.db.analytics.usecase.CatalogUseCase;
 import com.scalar.db.analytics.usecase.CatalogUseCaseImpl;
 import com.scalar.db.analytics.usecase.DataSourceUseCase;

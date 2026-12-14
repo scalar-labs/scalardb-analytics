@@ -10,9 +10,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.scalar.db.analytics.api.error.AnalyticsErrorCode;
 import com.scalar.db.analytics.api.error.AnalyticsException;
-import com.scalar.db.analytics.domain.authz.AccessControlEntry;
-import com.scalar.db.analytics.domain.authz.GranteeType;
-import com.scalar.db.analytics.domain.authz.Permission;
+import com.scalar.db.analytics.auth.authz.AccessControlEntry;
+import com.scalar.db.analytics.auth.authz.GranteeType;
+import com.scalar.db.analytics.auth.authz.Permission;
 import com.scalar.db.analytics.repository.impl.spring.repository.authz.AccessControlEntryRepositoryImpl;
 import com.scalar.db.analytics.repository.impl.spring.support.AbstractScalarDbIntegrationTest;
 import java.util.UUID;

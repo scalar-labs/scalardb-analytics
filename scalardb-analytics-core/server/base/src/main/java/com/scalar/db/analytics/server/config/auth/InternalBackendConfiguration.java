@@ -4,20 +4,20 @@
  */
 package com.scalar.db.analytics.server.config.auth;
 
-import com.scalar.db.analytics.repository.auth.AccessTokenRepository;
-import com.scalar.db.analytics.repository.auth.AuthUserRepository;
-import com.scalar.db.analytics.repository.auth.PasswordIdentityRepository;
-import com.scalar.db.analytics.repository.auth.internal.InternalCredentialRepository;
-import com.scalar.db.analytics.repository.authz.AccessControlEntryRepository;
-import com.scalar.db.analytics.repository.authz.RoleAssignmentRepository;
+import com.scalar.db.analytics.auth.AuthUserRepository;
+import com.scalar.db.analytics.auth.authn.AccessTokenRepository;
+import com.scalar.db.analytics.auth.authn.PasswordAuthenticationBackend;
+import com.scalar.db.analytics.auth.authn.PasswordIdentityRepository;
+import com.scalar.db.analytics.auth.authn.internal.InternalCredentialRepository;
+import com.scalar.db.analytics.auth.authn.internal.InternalPasswordBackend;
+import com.scalar.db.analytics.auth.authn.internal.InternalUserDirectoryUseCase;
+import com.scalar.db.analytics.auth.authn.internal.InternalUserDirectoryUseCaseImpl;
+import com.scalar.db.analytics.auth.authz.AccessControlEntryRepository;
+import com.scalar.db.analytics.auth.authz.AuthorizationService;
+import com.scalar.db.analytics.auth.authz.RoleAssignmentRepository;
 import com.scalar.db.analytics.repository.impl.spring.transaction.SpringDataJdbcTransactionContext;
 import com.scalar.db.analytics.repository.transaction.RepositoryTransactionManager;
 import com.scalar.db.analytics.server.grpc.InternalUserDirectoryServiceImpl;
-import com.scalar.db.analytics.service.authz.AuthorizationService;
-import com.scalar.db.analytics.usecase.auth.PasswordAuthenticationBackend;
-import com.scalar.db.analytics.usecase.auth.internal.InternalPasswordBackend;
-import com.scalar.db.analytics.usecase.auth.internal.InternalUserDirectoryUseCase;
-import com.scalar.db.analytics.usecase.auth.internal.InternalUserDirectoryUseCaseImpl;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

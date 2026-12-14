@@ -8,8 +8,8 @@ import static com.scalar.db.analytics.repository.impl.spring.constants.EntityTyp
 
 import com.scalar.db.analytics.api.error.AnalyticsErrorCode;
 import com.scalar.db.analytics.api.error.AnalyticsException;
-import com.scalar.db.analytics.domain.authz.Role;
-import com.scalar.db.analytics.repository.authz.RoleRepository;
+import com.scalar.db.analytics.auth.authz.Role;
+import com.scalar.db.analytics.auth.authz.RoleRepository;
 import com.scalar.db.analytics.repository.impl.spring.exception.SpringDataJdbcErrorMapper;
 import com.scalar.db.analytics.repository.impl.spring.repository.jdbc.authz.RoleEntity;
 import com.scalar.db.analytics.repository.impl.spring.repository.jdbc.authz.RoleJdbcRepository;

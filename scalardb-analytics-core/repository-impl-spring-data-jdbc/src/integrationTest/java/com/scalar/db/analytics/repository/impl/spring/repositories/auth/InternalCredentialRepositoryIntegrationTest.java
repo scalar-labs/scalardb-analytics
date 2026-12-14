@@ -10,7 +10,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.scalar.db.analytics.api.error.AnalyticsErrorCode;
 import com.scalar.db.analytics.api.error.AnalyticsException;
-import com.scalar.db.analytics.domain.auth.internal.InternalCredential;
+import com.scalar.db.analytics.auth.authn.internal.InternalCredential;
 import com.scalar.db.analytics.repository.impl.spring.repository.auth.internal.InternalCredentialRepositoryImpl;
 import com.scalar.db.analytics.repository.impl.spring.support.AbstractScalarDbIntegrationTest;
 import org.junit.jupiter.api.Test;
