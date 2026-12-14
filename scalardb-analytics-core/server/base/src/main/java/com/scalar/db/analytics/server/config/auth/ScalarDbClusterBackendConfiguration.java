@@ -5,11 +5,11 @@
 package com.scalar.db.analytics.server.config.auth;
 
 import com.scalar.db.analytics.api.auth.PasswordBackendType;
+import com.scalar.db.analytics.auth.authn.PasswordAuthenticationBackend;
+import com.scalar.db.analytics.auth.authz.AuthorizationService;
 import com.scalar.db.analytics.grpc.generated.scalardb.cluster.rpc.v1.auth.AuthLoginGrpc;
 import com.scalar.db.analytics.server.auth.ScalarDbClusterPasswordBackend;
 import com.scalar.db.analytics.server.grpc.UnsupportedInternalUserDirectoryServiceImpl;
-import com.scalar.db.analytics.service.authz.AuthorizationService;
-import com.scalar.db.analytics.usecase.auth.PasswordAuthenticationBackend;
 import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
 import io.grpc.netty.shaded.io.grpc.netty.GrpcSslContexts;

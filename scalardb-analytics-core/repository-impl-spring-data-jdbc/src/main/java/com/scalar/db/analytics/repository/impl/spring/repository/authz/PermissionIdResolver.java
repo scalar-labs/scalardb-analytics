@@ -6,7 +6,7 @@ package com.scalar.db.analytics.repository.impl.spring.repository.authz;
 
 import com.scalar.db.analytics.api.error.AnalyticsErrorCode;
 import com.scalar.db.analytics.api.error.AnalyticsException;
-import com.scalar.db.analytics.domain.authz.Permission;
+import com.scalar.db.analytics.auth.authz.Permission;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;

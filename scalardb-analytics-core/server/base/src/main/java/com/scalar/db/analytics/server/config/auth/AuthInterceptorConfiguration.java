@@ -4,12 +4,12 @@
  */
 package com.scalar.db.analytics.server.config.auth;
 
-import com.scalar.db.analytics.repository.auth.AccessTokenRepository;
+import com.scalar.db.analytics.auth.authn.AccessTokenRepository;
+import com.scalar.db.analytics.auth.authn.TokenValidationUseCase;
+import com.scalar.db.analytics.auth.authn.TokenValidationUseCaseImpl;
 import com.scalar.db.analytics.repository.impl.spring.transaction.SpringDataJdbcTransactionContext;
 import com.scalar.db.analytics.repository.transaction.RepositoryTransactionManager;
 import com.scalar.db.analytics.server.grpc.AuthenticationInterceptor;
-import com.scalar.db.analytics.usecase.auth.TokenValidationUseCase;
-import com.scalar.db.analytics.usecase.auth.TokenValidationUseCaseImpl;
 import java.time.Clock;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;

@@ -11,8 +11,8 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.scalar.db.analytics.domain.authz.Permission;
-import com.scalar.db.analytics.domain.authz.ResourceType;
+import com.scalar.db.analytics.auth.authz.Permission;
+import com.scalar.db.analytics.auth.authz.ResourceType;
 import com.scalar.db.analytics.repository.impl.spring.repository.jdbc.authz.PermissionEntity;
 import com.scalar.db.analytics.repository.impl.spring.repository.jdbc.authz.PermissionJdbcRepository;
 import com.scalar.db.analytics.repository.impl.spring.repository.jdbc.authz.ResourceTypeEntity;

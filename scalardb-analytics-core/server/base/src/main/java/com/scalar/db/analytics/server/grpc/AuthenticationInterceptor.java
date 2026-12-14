@@ -6,8 +6,8 @@ package com.scalar.db.analytics.server.grpc;
 
 import com.scalar.db.analytics.api.error.AnalyticsErrorCode;
 import com.scalar.db.analytics.api.error.AnalyticsException;
+import com.scalar.db.analytics.auth.authn.TokenValidationUseCase;
 import com.scalar.db.analytics.grpc.generated.auth.v1.AuthServiceGrpc;
-import com.scalar.db.analytics.usecase.auth.TokenValidationUseCase;
 import io.grpc.Context;
 import io.grpc.Contexts;
 import io.grpc.Metadata;

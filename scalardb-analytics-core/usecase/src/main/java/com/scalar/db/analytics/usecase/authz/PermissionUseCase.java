@@ -4,9 +4,9 @@
  */
 package com.scalar.db.analytics.usecase.authz;
 
-import com.scalar.db.analytics.domain.authz.EffectivePermission;
-import com.scalar.db.analytics.domain.authz.GranteeType;
-import com.scalar.db.analytics.domain.authz.Permission;
+import com.scalar.db.analytics.auth.authz.EffectivePermission;
+import com.scalar.db.analytics.auth.authz.GranteeType;
+import com.scalar.db.analytics.auth.authz.Permission;
 import java.util.List;
 import java.util.UUID;
 

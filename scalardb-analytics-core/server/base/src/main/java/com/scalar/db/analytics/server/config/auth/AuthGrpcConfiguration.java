@@ -4,13 +4,18 @@
  */
 package com.scalar.db.analytics.server.config.auth;
 
-import com.scalar.db.analytics.repository.auth.AccessTokenRepository;
-import com.scalar.db.analytics.repository.auth.AuthUserRepository;
-import com.scalar.db.analytics.repository.auth.PasswordIdentityRepository;
-import com.scalar.db.analytics.repository.auth.internal.InternalCredentialRepository;
-import com.scalar.db.analytics.repository.authz.AccessControlEntryRepository;
-import com.scalar.db.analytics.repository.authz.RoleAssignmentRepository;
-import com.scalar.db.analytics.repository.authz.RoleRepository;
+import com.scalar.db.analytics.auth.AuthUserRepository;
+import com.scalar.db.analytics.auth.UserUseCase;
+import com.scalar.db.analytics.auth.UserUseCaseImpl;
+import com.scalar.db.analytics.auth.authn.AccessTokenRepository;
+import com.scalar.db.analytics.auth.authn.AuthenticationUseCase;
+import com.scalar.db.analytics.auth.authn.PasswordIdentityRepository;
+import com.scalar.db.analytics.auth.authn.internal.InternalCredentialRepository;
+import com.scalar.db.analytics.auth.authz.AccessControlEntryRepository;
+import com.scalar.db.analytics.auth.authz.AuthorizationService;
+import com.scalar.db.analytics.auth.authz.RoleAssignmentRepository;
+import com.scalar.db.analytics.auth.authz.RoleRepository;
+import com.scalar.db.analytics.auth.authz.RoleUseCase;
 import com.scalar.db.analytics.repository.impl.spring.transaction.SpringDataJdbcTransactionContext;
 import com.scalar.db.analytics.repository.transaction.RepositoryTransactionManager;
 import com.scalar.db.analytics.server.config.ServerTlsProperties;
@@ -18,12 +23,7 @@ import com.scalar.db.analytics.server.grpc.AuthServiceImpl;
 import com.scalar.db.analytics.server.grpc.PermissionServiceImpl;
 import com.scalar.db.analytics.server.grpc.RoleServiceImpl;
 import com.scalar.db.analytics.server.grpc.UserServiceImpl;
-import com.scalar.db.analytics.service.authz.AuthorizationService;
-import com.scalar.db.analytics.usecase.auth.AuthenticationUseCase;
-import com.scalar.db.analytics.usecase.auth.UserUseCase;
-import com.scalar.db.analytics.usecase.auth.UserUseCaseImpl;
 import com.scalar.db.analytics.usecase.authz.PermissionUseCase;
-import com.scalar.db.analytics.usecase.authz.RoleUseCase;
 import java.util.Optional;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;

@@ -6,8 +6,8 @@ package com.scalar.db.analytics.server.support;
 
 import com.scalar.db.analytics.api.auth.AccessToken;
 import com.scalar.db.analytics.api.auth.PasswordCredential;
+import com.scalar.db.analytics.auth.authn.AuthenticationUseCase;
 import com.scalar.db.analytics.server.ScalarDbAnalyticsServerApplication;
-import com.scalar.db.analytics.usecase.auth.AuthenticationUseCase;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.ServerSocket;

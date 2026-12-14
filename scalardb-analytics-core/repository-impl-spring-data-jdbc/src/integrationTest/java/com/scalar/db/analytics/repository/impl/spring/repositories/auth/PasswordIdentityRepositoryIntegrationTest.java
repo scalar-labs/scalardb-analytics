@@ -12,7 +12,7 @@ import com.scalar.db.analytics.api.auth.AuthUser;
 import com.scalar.db.analytics.api.auth.PasswordBackendType;
 import com.scalar.db.analytics.api.error.AnalyticsErrorCode;
 import com.scalar.db.analytics.api.error.AnalyticsException;
-import com.scalar.db.analytics.domain.auth.PasswordIdentity;
+import com.scalar.db.analytics.auth.authn.PasswordIdentity;
 import com.scalar.db.analytics.repository.impl.spring.repository.auth.AuthUserRepositoryImpl;
 import com.scalar.db.analytics.repository.impl.spring.repository.auth.PasswordIdentityRepositoryImpl;
 import com.scalar.db.analytics.repository.impl.spring.support.AbstractScalarDbIntegrationTest;

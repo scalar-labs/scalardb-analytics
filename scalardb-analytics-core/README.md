@@ -38,8 +38,7 @@ server/base (gRPC + DI) --> usecase-impl --> service --> repository
 | --- | --- |
 | `api/` | Models and types shared by the server and clients |
 | `lib/` | Utilities and annotations shared across core modules |
-| `domain/` | Server domain objects |
-| `service/` | Domain services, including authorization logic |
+| `auth/` | Authentication and authorization component: principals, access tokens, roles, permissions, and the authorization service |
 | `usecase/` | Interfaces for application operations |
 | `usecase-impl/` | Implementations that coordinate domain and repository operations |
 | `repository/` | Data-access interfaces |
