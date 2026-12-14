@@ -32,7 +32,7 @@ dependencies {
     implementation(project(":lib"))
     implementation(project(":api"))
     implementation(project(":auth"))
-    implementation(project(":repository"))
+    implementation(project(":physical-catalog"))
     implementation(project(":repository-transaction"))
 
     // Spring Boot baseline
@@ -82,7 +82,7 @@ testing.suites {
                 implementation(project(":lib"))
                 implementation(project(":api"))
                 implementation(project(":auth"))
-                implementation(project(":repository"))
+                implementation(project(":physical-catalog"))
                 implementation(project(":repository-transaction"))
                 implementation(libs.spring.boot.starter.test)
                 implementation(libs.spring.boot.starter.data.jdbc)

@@ -21,7 +21,7 @@ import com.scalar.db.analytics.grpc.generated.auth.v1.ListPermissionsResponse;
 import com.scalar.db.analytics.grpc.generated.auth.v1.PermissionServiceGrpc;
 import com.scalar.db.analytics.grpc.generated.auth.v1.PermissionType;
 import com.scalar.db.analytics.grpc.generated.auth.v1.RevokeCatalogPermissionRequest;
-import com.scalar.db.analytics.usecase.authz.PermissionUseCase;
+import com.scalar.db.analytics.physicalcatalog.PermissionUseCase;
 import io.grpc.Channel;
 import io.grpc.Context;
 import io.grpc.Contexts;

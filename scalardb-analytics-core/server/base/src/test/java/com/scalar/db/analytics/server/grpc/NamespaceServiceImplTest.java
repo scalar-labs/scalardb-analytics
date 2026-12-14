@@ -17,7 +17,7 @@ import com.scalar.db.analytics.grpc.generated.namespace.v1.ListNamespacesRespons
 import com.scalar.db.analytics.grpc.generated.namespace.v1.NamespaceServiceGrpc;
 import com.scalar.db.analytics.grpc.generated.namespace.v1.NamespaceServiceGrpc.NamespaceServiceBlockingStub;
 import com.scalar.db.analytics.grpc.mapper.namespace.NamespaceMapper;
-import com.scalar.db.analytics.usecase.NamespaceUseCase;
+import com.scalar.db.analytics.physicalcatalog.NamespaceUseCase;
 import io.grpc.Channel;
 import io.grpc.Context;
 import io.grpc.Contexts;

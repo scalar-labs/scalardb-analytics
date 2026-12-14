@@ -11,7 +11,7 @@ import com.scalar.db.analytics.api.error.AnalyticsErrorCode;
 import com.scalar.db.analytics.api.error.AnalyticsException;
 import com.scalar.db.analytics.api.model.DataSource;
 import com.scalar.db.analytics.api.model.datasource.DataSourceProvider;
-import com.scalar.db.analytics.repository.DataSourceRepository;
+import com.scalar.db.analytics.physicalcatalog.DataSourceRepository;
 import com.scalar.db.analytics.repository.impl.spring.exception.SpringDataJdbcErrorMapper;
 import com.scalar.db.analytics.repository.impl.spring.repository.jdbc.DataSourceEntity;
 import com.scalar.db.analytics.repository.impl.spring.repository.jdbc.DataSourceJdbcRepository;

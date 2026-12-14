@@ -39,9 +39,7 @@ server/base (gRPC + DI) --> usecase-impl --> service --> repository
 | `api/` | Models and types shared by the server and clients |
 | `lib/` | Utilities and annotations shared across core modules |
 | `auth/` | Authentication and authorization component: principals, access tokens, roles, permissions, and the authorization service |
-| `usecase/` | Interfaces for application operations |
-| `usecase-impl/` | Implementations that coordinate domain and repository operations |
-| `repository/` | Data-access interfaces |
+| `physical-catalog/` | Catalogs, data sources, namespaces, tables, and columns: their use cases, including granting permissions by resource name, and their data-access interfaces |
 | `repository-transaction/` | Transaction contract of the data-access interfaces: the transaction context and manager, and how transaction failures are reported |
 | `repository-impl-spring-data-jdbc/` | Spring Data JDBC repository implementation |
 | [`grpc/`](grpc/README.md) | Protocol Buffers definitions and generated gRPC stubs |

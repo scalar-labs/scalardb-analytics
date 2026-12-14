@@ -9,7 +9,7 @@ import static com.scalar.db.analytics.repository.impl.spring.constants.EntityTyp
 import com.scalar.db.analytics.api.error.AnalyticsErrorCode;
 import com.scalar.db.analytics.api.error.AnalyticsException;
 import com.scalar.db.analytics.api.model.Namespace;
-import com.scalar.db.analytics.repository.NamespaceRepository;
+import com.scalar.db.analytics.physicalcatalog.NamespaceRepository;
 import com.scalar.db.analytics.repository.impl.spring.converter.StringList;
 import com.scalar.db.analytics.repository.impl.spring.exception.SpringDataJdbcErrorMapper;
 import com.scalar.db.analytics.repository.impl.spring.repository.jdbc.NamespaceEntity;
