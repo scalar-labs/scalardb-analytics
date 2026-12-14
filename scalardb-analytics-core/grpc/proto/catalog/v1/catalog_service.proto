@@ -3,7 +3,6 @@ syntax = "proto3";
 package catalog.v1;
 
 import "catalog/v1/catalog.proto";
-import "datasource/v1/data_source_service.proto";
 
 message CreateCatalogRequest {
   string catalog_name = 1;
@@ -25,17 +24,6 @@ message ListAllCatalogsRequest {}
 
 message ListAllCatalogsResponse {
   repeated Catalog catalogs = 1;
-}
-
-message InitializeCatalogRequest {
-  string catalog_name = 1;
-  // The data sources to register in the catalog. Each is registered in catalog_name above; the
-  // catalog_name of each entry is ignored.
-  repeated datasource.v1.RegisterRequest data_sources = 2;
-}
-
-message InitializeCatalogResponse {
-  optional Catalog catalog = 1;
 }
 
 message FindCatalogByIdRequest {
@@ -73,10 +61,6 @@ service CatalogService {
 
   // ListAllCatalogs returns a list of all catalogs.
   rpc ListAllCatalogs(ListAllCatalogsRequest) returns (ListAllCatalogsResponse) {}
-
-  // InitializeCatalog initializes a catalog with the given data sources.
-  // If the catalog already exists, it returns an empty Optional.
-  rpc InitializeCatalog(InitializeCatalogRequest) returns (InitializeCatalogResponse) {}
 
   // FindCatalogById returns a catalog by ID.
   rpc FindCatalogById(FindCatalogByIdRequest) returns (FindCatalogByIdResponse) {}

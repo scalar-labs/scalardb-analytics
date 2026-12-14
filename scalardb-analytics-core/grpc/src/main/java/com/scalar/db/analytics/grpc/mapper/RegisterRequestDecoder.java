@@ -19,10 +19,9 @@ final class RegisterRequestDecoder {
 
   private RegisterRequestDecoder() {}
 
-  /** Decodes a data source registration request, reporting errors with the given context. */
-  static RegisterDataSourceRequest decode(
-      RegisterRequest request, RegisterRequestErrors.Context context) {
-    return decode(request, context, DataSourceProviderJsonMapper.INSTANCE::fromJson);
+  /** Decodes a data source registration request. */
+  static RegisterDataSourceRequest decode(RegisterRequest request) {
+    return decode(request, DataSourceProviderJsonMapper.INSTANCE::fromJson);
   }
 
   /**
@@ -30,9 +29,7 @@ final class RegisterRequestDecoder {
    * stand in for a provider codec that fails.
    */
   static RegisterDataSourceRequest decode(
-      RegisterRequest request,
-      RegisterRequestErrors.Context context,
-      Function<String, @Nullable DataSourceProvider> providerDecoder) {
+      RegisterRequest request, Function<String, @Nullable DataSourceProvider> providerDecoder) {
     @Nullable DataSourceProvider provider;
     try {
       provider = providerDecoder.apply(request.getProviderPayloadJson());
@@ -40,17 +37,17 @@ final class RegisterRequestDecoder {
       // The codecs throw IllegalArgumentException for malformed JSON, a missing or unknown provider
       // type, and a payload that is not an object.
       throw RegisterRequestErrors.invalidField(
-          context, RegisterRequestErrors.PROVIDER_PAYLOAD_JSON, RegisterRequestErrors.INVALID, e);
+          request, RegisterRequestErrors.PROVIDER_PAYLOAD_JSON, RegisterRequestErrors.INVALID, e);
     } catch (ProviderCodecException e) {
       if (!RegisterRequestErrors.isRejectedInput(e)) {
         throw e;
       }
       throw RegisterRequestErrors.invalidField(
-          context, RegisterRequestErrors.PROVIDER_PAYLOAD_JSON, RegisterRequestErrors.INVALID, e);
+          request, RegisterRequestErrors.PROVIDER_PAYLOAD_JSON, RegisterRequestErrors.INVALID, e);
     }
     if (provider == null) {
       throw RegisterRequestErrors.invalidField(
-          context,
+          request,
           RegisterRequestErrors.PROVIDER_PAYLOAD_JSON,
           RegisterRequestErrors.REQUIRED,
           null);
@@ -63,10 +60,10 @@ final class RegisterRequestDecoder {
               request.hasSchemaJson() ? request.getSchemaJson() : null);
     } catch (IllegalArgumentException e) {
       throw RegisterRequestErrors.invalidField(
-          context, RegisterRequestErrors.SCHEMA_JSON, RegisterRequestErrors.INVALID, e);
+          request, RegisterRequestErrors.SCHEMA_JSON, RegisterRequestErrors.INVALID, e);
     }
 
     return new RegisterDataSourceRequest(
-        context.catalogName(), request.getDataSourceName(), provider, schema);
+        request.getCatalogName(), request.getDataSourceName(), provider, schema);
   }
 }

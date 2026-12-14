@@ -19,7 +19,7 @@ The gRPC module serves as the communication contract between:
 
 Located in `src/main/proto/`, organized by domain:
 
-- **catalog**: Catalog management (create, find, list, initialize)
+- **catalog**: Catalog management (create, find, list, delete)
 - **datasource**: Data source registration and schema introspection
 - **namespace**: Namespace listing within data sources
 - **table**: Table discovery and metadata

@@ -8,7 +8,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import static org.assertj.core.api.Assertions.entry;
-import static org.assertj.core.api.Assertions.tuple;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonMappingException;
@@ -16,8 +15,6 @@ import com.scalar.db.analytics.api.codec.provider.ProviderCodecException;
 import com.scalar.db.analytics.api.error.AnalyticsErrorCode;
 import com.scalar.db.analytics.api.error.AnalyticsException;
 import com.scalar.db.analytics.api.model.datasource.provider.DynamoDbProvider;
-import com.scalar.db.analytics.api.request.RegisterDataSourceRequest;
-import com.scalar.db.analytics.grpc.generated.catalog.v1.InitializeCatalogRequest;
 import com.scalar.db.analytics.grpc.generated.datasource.v1.RegisterRequest;
 import com.scalar.db.analytics.grpc.mapper.datasource.DataSourceProviderJsonMapper;
 import org.junit.jupiter.api.Test;
@@ -102,7 +99,6 @@ class RequestMapperTest {
             () ->
                 RegisterRequestDecoder.decode(
                     request,
-                    RegisterRequestErrors.Context.of(request),
                     json -> {
                       throw failure;
                     }));
@@ -147,65 +143,6 @@ class RequestMapperTest {
     AnalyticsException e = decodeFailure(request().setSchemaJson(schema).build());
 
     assertInvalidField(e, "schema_json", "invalid");
-  }
-
-  @Test
-  void toDomainRegisterDataSourceRequests_shouldDecodeEveryEntryInOrderIntoTheOuterCatalog() {
-    InitializeCatalogRequest request =
-        InitializeCatalogRequest.newBuilder()
-            .setCatalogName("new-cat")
-            .addDataSources(request().clearCatalogName().setDataSourceName("first"))
-            .addDataSources(request().setCatalogName("other-cat").setDataSourceName("second"))
-            .build();
-
-    assertThat(mapper.toDomainRegisterDataSourceRequests(request))
-        .extracting(RegisterDataSourceRequest::getCatalogName, RegisterDataSourceRequest::getName)
-        .containsExactly(tuple("new-cat", "first"), tuple("new-cat", "second"));
-  }
-
-  @Test
-  void toDomainRegisterDataSourceRequests_withInvalidEntry_shouldNameOuterCatalogAndEntry() {
-    InitializeCatalogRequest request =
-        InitializeCatalogRequest.newBuilder()
-            .setCatalogName("new-cat")
-            .addDataSources(request())
-            .addDataSources(
-                request()
-                    .clearCatalogName()
-                    .setDataSourceName("broken")
-                    .setProviderPayloadJson("{\"type\":\"dynamodb\"}"))
-            .build();
-
-    AnalyticsException e =
-        catchThrowableOfType(
-            AnalyticsException.class, () -> mapper.toDomainRegisterDataSourceRequests(request));
-
-    assertThat(e).isNotNull();
-    assertThat(e.getErrorCode()).isEqualTo(AnalyticsErrorCode.INVALID_ARGUMENT);
-    assertThat(e.getMetadata())
-        .containsOnly(
-            entry("catalog_name", "new-cat"),
-            entry("data_source_name", "broken"),
-            entry("data_source_index", "1"),
-            entry("field", "provider_payload_json"),
-            entry("reason", "invalid"));
-  }
-
-  @Test
-  void toDomainRegisterDataSourceRequests_withMalformedSchemaInFirstEntry_shouldReportIndexZero() {
-    InitializeCatalogRequest request =
-        InitializeCatalogRequest.newBuilder()
-            .setCatalogName("cat")
-            .addDataSources(request().setSchemaJson("{not json"))
-            .build();
-
-    AnalyticsException e =
-        catchThrowableOfType(
-            AnalyticsException.class, () -> mapper.toDomainRegisterDataSourceRequests(request));
-
-    assertThat(e).isNotNull();
-    assertThat(e.getMetadata())
-        .contains(entry("data_source_index", "0"), entry("field", "schema_json"));
   }
 
   private AnalyticsException decodeFailure(RegisterRequest request) {
