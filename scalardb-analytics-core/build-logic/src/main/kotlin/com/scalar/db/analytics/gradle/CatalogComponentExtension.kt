@@ -10,7 +10,9 @@ import org.gradle.api.provider.ListProperty
 
 /** Configures the dependency check of a catalog component (`build-logic.catalog-component`). */
 interface CatalogComponentExtension {
-    /** Paths of the projects that this component must not depend on, such as `:physical-catalog`. */
+    /**
+     * Paths of the projects that this component must not depend on, such as `:physical-catalog`.
+     */
     val forbiddenProjects: ListProperty<String>
 }
 
