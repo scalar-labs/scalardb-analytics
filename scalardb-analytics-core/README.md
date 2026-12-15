@@ -53,7 +53,7 @@ server/base (gRPC + DI) --> usecase-impl --> service --> repository
 
 ### Catalog components
 
-`auth` and `physical-catalog` are catalog components: products other than the catalog server, such as ScalarDB Analytics labs, embed them and implement their persistence SPIs with their own store. A component therefore must not depend on ScalarDB, ScalarDB SQL, or Spring, directly or transitively, and `auth` must not depend on `physical-catalog`. Nothing checks this in the build, so review a change that adds a dependency to a component's `build.gradle.kts` against this rule. Something a component needs from such a library, such as password hashing, is an interface of the component that the product implements (`PasswordHasher`).
+`auth` and `physical-catalog` are catalog components: products other than the catalog server, such as ScalarDB Analytics labs, embed them and implement their persistence SPIs with their own store. A component therefore must not depend on ScalarDB, ScalarDB SQL, or Spring, directly or transitively, and `auth` must not depend on `physical-catalog`. The `build-logic.catalog-component` plugin applies this rule, and its `checkComponentDependencies` task, part of `check`, fails the build when a component breaks it. Something a component needs from such a library, such as password hashing, is an interface of the component that the product implements (`PasswordHasher`).
 
 ## Ports and configuration
 
