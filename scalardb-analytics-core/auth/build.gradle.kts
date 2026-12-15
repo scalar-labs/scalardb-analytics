@@ -4,7 +4,7 @@
  */
 
 plugins {
-    id("build-logic.spring-boot-platform")
+    id("build-logic.catalog-component")
     id("build-logic.publishing-maven-local")
 }
 
@@ -14,7 +14,10 @@ dependencies {
     implementation(project(":repository-transaction"))
     implementation(libs.caffeine)
     implementation(libs.slf4j)
-    implementation(libs.spring.security.crypto)
+}
+
+catalogComponent {
+    forbiddenProjects.add(":physical-catalog")
 }
 
 @Suppress("UnstableApiUsage")

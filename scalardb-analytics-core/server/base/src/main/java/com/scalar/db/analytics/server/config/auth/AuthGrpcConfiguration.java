@@ -11,6 +11,7 @@ import com.scalar.db.analytics.auth.authn.AccessTokenRepository;
 import com.scalar.db.analytics.auth.authn.AuthenticationUseCase;
 import com.scalar.db.analytics.auth.authn.PasswordIdentityRepository;
 import com.scalar.db.analytics.auth.authn.internal.InternalCredentialRepository;
+import com.scalar.db.analytics.auth.authn.internal.PasswordHasher;
 import com.scalar.db.analytics.auth.authz.AccessControlEntryRepository;
 import com.scalar.db.analytics.auth.authz.AuthorizationService;
 import com.scalar.db.analytics.auth.authz.RoleAssignmentRepository;
@@ -28,7 +29,6 @@ import java.util.Optional;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 @Configuration
 @ConditionalOnProperty(
@@ -73,7 +73,7 @@ public class AuthGrpcConfiguration {
       RepositoryTransactionManager<SpringDataJdbcTransactionContext> repositoryTransactionManager,
       AuthorizationService authorizationService,
       // Defined by InternalBackendConfiguration only; absent with other password backends.
-      Optional<PasswordEncoder> passwordEncoder) {
+      Optional<PasswordHasher> passwordHasher) {
     return new UserUseCaseImpl<>(
         passwordIdentityRepository,
         authUserRepository,
@@ -84,7 +84,7 @@ public class AuthGrpcConfiguration {
         accessTokenRepository,
         repositoryTransactionManager,
         authorizationService,
-        passwordEncoder);
+        passwordHasher);
   }
 
   @Bean

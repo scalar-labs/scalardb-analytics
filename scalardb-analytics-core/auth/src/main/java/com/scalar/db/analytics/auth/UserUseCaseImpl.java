@@ -4,8 +4,6 @@
  */
 package com.scalar.db.analytics.auth;
 
-import static java.util.Objects.requireNonNull;
-
 import com.scalar.db.analytics.api.auth.AuthUser;
 import com.scalar.db.analytics.api.auth.PasswordBackendType;
 import com.scalar.db.analytics.api.auth.UserDetail;
@@ -17,6 +15,7 @@ import com.scalar.db.analytics.auth.authn.PasswordIdentity;
 import com.scalar.db.analytics.auth.authn.PasswordIdentityRepository;
 import com.scalar.db.analytics.auth.authn.internal.InternalCredential;
 import com.scalar.db.analytics.auth.authn.internal.InternalCredentialRepository;
+import com.scalar.db.analytics.auth.authn.internal.PasswordHasher;
 import com.scalar.db.analytics.auth.authz.AccessControlEntry;
 import com.scalar.db.analytics.auth.authz.AccessControlEntryRepository;
 import com.scalar.db.analytics.auth.authz.AuthorizationService;
@@ -32,7 +31,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 /**
  * Implementation of {@link UserUseCase}.
@@ -51,7 +49,7 @@ public class UserUseCaseImpl<T extends RepositoryTransactionContext> implements 
   private final AuthorizationService authorizationService;
   // Present only with the internal password backend. Other backends (e.g. ScalarDB Cluster)
   // verify passwords themselves, so the server never hashes a password for them.
-  private final Optional<PasswordEncoder> passwordEncoder;
+  private final Optional<PasswordHasher> passwordHasher;
   private final UserCascadeHelper<T> cascadeHelper;
 
   public UserUseCaseImpl(
@@ -64,7 +62,7 @@ public class UserUseCaseImpl<T extends RepositoryTransactionContext> implements 
       AccessTokenRepository<T> accessTokenRepository,
       RepositoryTransactionManager<T> txManager,
       AuthorizationService authorizationService,
-      Optional<PasswordEncoder> passwordEncoder) {
+      Optional<PasswordHasher> passwordHasher) {
     this.passwordIdentityRepository = passwordIdentityRepository;
     this.authUserRepository = authUserRepository;
     this.roleAssignmentRepository = roleAssignmentRepository;
@@ -73,7 +71,7 @@ public class UserUseCaseImpl<T extends RepositoryTransactionContext> implements 
     this.aceRepository = aceRepository;
     this.txManager = txManager;
     this.authorizationService = authorizationService;
-    this.passwordEncoder = passwordEncoder;
+    this.passwordHasher = passwordHasher;
     this.cascadeHelper =
         new UserCascadeHelper<>(
             aceRepository,
@@ -194,10 +192,10 @@ public class UserUseCaseImpl<T extends RepositoryTransactionContext> implements 
     requireNonBlankUsername(username);
     // The backend user created here is an internal-backend credential, which can only be used to
     // log in with the internal password backend. Other backends manage their own users.
-    // The encoder is defined only with the internal password backend, so its absence means the
+    // The hasher is defined only with the internal password backend, so its absence means the
     // server is configured with another backend.
-    PasswordEncoder encoder =
-        passwordEncoder.orElseThrow(
+    PasswordHasher hasher =
+        passwordHasher.orElseThrow(
             () -> new AnalyticsException(AnalyticsErrorCode.INTERNAL_PASSWORD_BACKEND_REQUIRED));
     return txManager.withTransaction(
         ctx -> {
@@ -213,7 +211,7 @@ public class UserUseCaseImpl<T extends RepositoryTransactionContext> implements 
           AuthUser user = AuthUser.create(username);
           authUserRepository.create(ctx, user);
 
-          String passwordHash = requireNonNull(encoder.encode(password));
+          String passwordHash = hasher.hash(password);
           InternalCredential credential = new InternalCredential(backendUsername, passwordHash);
           internalCredentialRepository.create(ctx, credential);
 

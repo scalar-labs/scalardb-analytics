@@ -25,6 +25,7 @@ import com.scalar.db.analytics.auth.authn.PasswordIdentity;
 import com.scalar.db.analytics.auth.authn.PasswordIdentityRepository;
 import com.scalar.db.analytics.auth.authn.internal.InternalCredential;
 import com.scalar.db.analytics.auth.authn.internal.InternalCredentialRepository;
+import com.scalar.db.analytics.auth.authn.internal.PasswordHasher;
 import com.scalar.db.analytics.auth.authz.AccessControlEntry;
 import com.scalar.db.analytics.auth.authz.AccessControlEntryRepository;
 import com.scalar.db.analytics.auth.authz.AuthorizationService;
@@ -49,7 +50,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 @ExtendWith(MockitoExtension.class)
 class UserUseCaseImplTest {
@@ -69,13 +69,13 @@ class UserUseCaseImplTest {
   @Mock private RepositoryTransactionContext txContext;
   @Mock private RepositoryTransactionManager<RepositoryTransactionContext> txManager;
   @Mock private AuthorizationService authorizationService;
-  @Mock private PasswordEncoder passwordEncoder;
+  @Mock private PasswordHasher passwordHasher;
 
   private UserUseCaseImpl<RepositoryTransactionContext> useCase;
 
   @BeforeEach
   void setUp() throws Exception {
-    useCase = newUseCase(Optional.of(passwordEncoder));
+    useCase = newUseCase(Optional.of(passwordHasher));
 
     lenient().when(authorizationService.authorizeSuperAdmin(any())).thenReturn(true);
     lenient()
@@ -89,7 +89,7 @@ class UserUseCaseImplTest {
   }
 
   private UserUseCaseImpl<RepositoryTransactionContext> newUseCase(
-      Optional<PasswordEncoder> passwordEncoder) {
+      Optional<PasswordHasher> passwordHasher) {
     return new UserUseCaseImpl<>(
         passwordIdentityRepository,
         authUserRepository,
@@ -100,7 +100,7 @@ class UserUseCaseImplTest {
         accessTokenRepository,
         txManager,
         authorizationService,
-        passwordEncoder);
+        passwordHasher);
   }
 
   @Test
@@ -185,7 +185,7 @@ class UserUseCaseImplTest {
     when(authUserRepository.findByUsername(txContext, "alice")).thenReturn(Optional.empty());
     when(internalCredentialRepository.findByUsername(txContext, "alice-internal"))
         .thenReturn(Optional.empty());
-    when(passwordEncoder.encode("pw")).thenReturn("hash");
+    when(passwordHasher.hash("pw")).thenReturn("hash");
 
     AuthUser result = useCase.createUserWithBackendUser(USER_ID, "alice", "alice-internal", "pw");
 
@@ -212,9 +212,9 @@ class UserUseCaseImplTest {
   }
 
   @Test
-  void createUserWithBackendUser_withoutPasswordEncoder_shouldRejectWithoutWriting()
+  void createUserWithBackendUser_withoutPasswordHasher_shouldRejectWithoutWriting()
       throws Exception {
-    // No PasswordEncoder bean exists with a non-internal password backend (e.g. ScalarDB Cluster).
+    // No PasswordHasher bean exists with a non-internal password backend (e.g. ScalarDB Cluster).
     UserUseCaseImpl<RepositoryTransactionContext> nonInternalBackendUseCase =
         newUseCase(Optional.empty());
 
@@ -234,7 +234,7 @@ class UserUseCaseImplTest {
   }
 
   @Test
-  void createUserWithBackendUser_withoutPasswordEncoder_whenAccessDenied_shouldThrowAccessDenied()
+  void createUserWithBackendUser_withoutPasswordHasher_whenAccessDenied_shouldThrowAccessDenied()
       throws Exception {
     UserUseCaseImpl<RepositoryTransactionContext> nonInternalBackendUseCase =
         newUseCase(Optional.empty());
