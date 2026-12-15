@@ -4,7 +4,7 @@
  */
 
 plugins {
-    id("build-logic.catalog-component")
+    id("build-logic.java-common-conventions")
     id("build-logic.publishing-maven-local")
 }
 
@@ -14,10 +14,6 @@ dependencies {
     implementation(project(":repository-transaction"))
     implementation(libs.caffeine)
     implementation(libs.slf4j)
-}
-
-catalogComponent {
-    forbiddenProjects.add(":physical-catalog")
 }
 
 @Suppress("UnstableApiUsage")
