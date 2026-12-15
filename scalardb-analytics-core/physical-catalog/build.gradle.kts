@@ -4,7 +4,7 @@
  */
 
 plugins {
-    id("build-logic.catalog-component")
+    id("build-logic.java-common-conventions")
     id("build-logic.publishing-maven-local")
 }
 
