@@ -20,7 +20,6 @@ plugins {
 }
 
 val component = extensions.create<CatalogComponentExtension>("catalogComponent")
-val componentPath = path
 
 val checkComponentDependencies =
     tasks.register("checkComponentDependencies") {
@@ -32,6 +31,7 @@ val checkComponentDependencies =
                 configurations.named(name).flatMap { it.incoming.resolutionResult.rootComponent }
             }
         val forbiddenProjects = component.forbiddenProjects
+        val componentPath = project.path
 
         doLast {
             val violations = sortedSetOf<String>()
