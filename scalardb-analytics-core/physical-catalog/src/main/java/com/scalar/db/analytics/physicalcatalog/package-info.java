@@ -7,7 +7,7 @@
  *
  * <p>Holds the use cases over them, including granting permissions by resource name, and the
  * repository interfaces through which they are stored. The use cases check permissions through the
- * auth component and run their steps in one transaction through {@link
+ * auth component, and those that write in several steps run them in one transaction through {@link
  * com.scalar.db.analytics.repository.transaction.RepositoryTransactionManager}, so that every
  * product runs the same steps.
  */
