@@ -22,8 +22,8 @@ import org.jspecify.annotations.Nullable;
  *       commit, is aborted as a whole, so none of its changes are applied. The conflict is reported
  *       as an {@code AnalyticsException} with {@code ANALYTICS_DB_TRANSACTION_CONFLICT}, which
  *       clients retry.
- *   <li>A commit whose outcome is unknown is not reported as a conflict: it may have succeeded, so
- *       a retry could apply the request twice.
+ *   <li>A commit whose outcome is unknown is not reported as a conflict or with any other retryable
+ *       error: it may have succeeded, so a retry could apply the request twice.
  * </ul>
  *
  * @param <T> the type of the transaction context that the repositories of this implementation take
