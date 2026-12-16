@@ -99,7 +99,7 @@ class DataSourceUseCaseImplTest {
 
     // Default: authorize returns true (happy path)
     org.mockito.Mockito.lenient()
-        .when(authorizationService.authorize(any(), any()))
+        .when(authorizationService.authorize(any(), any(), any()))
         .thenReturn(true);
     org.mockito.Mockito.lenient()
         .when(authorizationService.authorizeSuperAdmin(any()))
@@ -115,14 +115,14 @@ class DataSourceUseCaseImplTest {
         dataSourceUseCase.findDataSource(USER_ID, CATALOG_NAME, DATA_SOURCE_NAME);
 
     assertThat(result).isPresent().contains(testDataSource);
-    verify(authorizationService).authorize(eq(USER_ID), any());
+    verify(authorizationService).authorize(eq(USER_ID), any(), any());
   }
 
   @Test
   void findDataSource_whenAccessDenied_shouldThrowException() throws Throwable {
     when(dataSourceQueryService.findByName(any(), eq(CATALOG_NAME), eq(DATA_SOURCE_NAME)))
         .thenReturn(Optional.of(testDataSource));
-    when(authorizationService.authorize(eq(USER_ID), any())).thenReturn(false);
+    when(authorizationService.authorize(eq(USER_ID), any(), any())).thenReturn(false);
 
     assertThatThrownBy(
             () -> dataSourceUseCase.findDataSource(USER_ID, CATALOG_NAME, DATA_SOURCE_NAME))
@@ -134,7 +134,8 @@ class DataSourceUseCaseImplTest {
     DataSource ds2 = new DataSource(UUID.randomUUID(), CATALOG_ID, "ds2", testProvider);
     when(dataSourceQueryService.listByCatalogName(any(), eq(CATALOG_NAME)))
         .thenReturn(List.of(testDataSource, ds2));
-    when(authorizationService.filterAuthorized(eq(USER_ID), any(), any())).thenReturn(List.of(ds2));
+    when(authorizationService.filterAuthorized(eq(USER_ID), any(), any(), any()))
+        .thenReturn(List.of(ds2));
 
     List<DataSource> result = dataSourceUseCase.listDataSources(USER_ID, CATALOG_NAME);
 
@@ -160,7 +161,7 @@ class DataSourceUseCaseImplTest {
         dataSourceUseCase.deleteDataSource(USER_ID, CATALOG_NAME, DATA_SOURCE_NAME, false);
 
     assertThat(result).isTrue();
-    verify(authorizationService).authorize(eq(USER_ID), any());
+    verify(authorizationService).authorize(eq(USER_ID), any(), any());
     verify(aceRepository).deleteByResourceId(transactionContext, DATA_SOURCE_ID);
     verify(dataSourceRepository).deleteById(transactionContext, DATA_SOURCE_ID);
   }
@@ -182,7 +183,7 @@ class DataSourceUseCaseImplTest {
         dataSourceUseCase.deleteDataSource(USER_ID, CATALOG_NAME, DATA_SOURCE_NAME, true);
 
     assertThat(result).isTrue();
-    verify(authorizationService).authorize(eq(USER_ID), any());
+    verify(authorizationService).authorize(eq(USER_ID), any(), any());
     verify(dataSourceRepository).deleteById(transactionContext, DATA_SOURCE_ID);
   }
 
@@ -266,7 +267,7 @@ class DataSourceUseCaseImplTest {
     boolean result = dataSourceUseCase.deleteDataSourceById(USER_ID, DATA_SOURCE_ID, false);
 
     assertThat(result).isTrue();
-    verify(authorizationService).authorize(eq(USER_ID), any());
+    verify(authorizationService).authorize(eq(USER_ID), any(), any());
     verify(aceRepository).deleteByResourceId(transactionContext, DATA_SOURCE_ID);
     verify(dataSourceRepository).deleteById(transactionContext, DATA_SOURCE_ID);
   }
@@ -321,7 +322,7 @@ class DataSourceUseCaseImplTest {
             });
     when(dataSourceQueryService.findByName(transactionContext, CATALOG_NAME, DATA_SOURCE_NAME))
         .thenReturn(Optional.of(testDataSource));
-    when(authorizationService.authorize(eq(USER_ID), any())).thenReturn(false);
+    when(authorizationService.authorize(eq(USER_ID), any(), any())).thenReturn(false);
 
     assertThatThrownBy(
             () ->

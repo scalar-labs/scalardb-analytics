@@ -17,11 +17,12 @@ class AccessControlEntryTest {
     UUID resourceId = UUID.randomUUID();
 
     AccessControlEntry entry =
-        AccessControlEntry.create(GranteeType.USER, granteeId, resourceId, Permission.TABLE_READ);
+        AccessControlEntry.create(
+            GranteeType.USER, granteeId, resourceId, TestAuthorizationModel.DOCUMENT_READ);
 
     assertThat(entry.granteeType()).isEqualTo(GranteeType.USER);
     assertThat(entry.granteeId()).isEqualTo(granteeId);
     assertThat(entry.resourceId()).isEqualTo(resourceId);
-    assertThat(entry.permission()).isEqualTo(Permission.TABLE_READ);
+    assertThat(entry.permission()).isEqualTo(TestAuthorizationModel.DOCUMENT_READ);
   }
 }

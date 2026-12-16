@@ -4,23 +4,19 @@
  */
 package com.scalar.db.analytics.physicalcatalog;
 
+import static com.scalar.db.analytics.physicalcatalog.PhysicalCatalogActions.GET_TABLE;
+
 import com.scalar.db.analytics.api.error.AnalyticsErrorCode;
 import com.scalar.db.analytics.api.error.AnalyticsException;
-import com.scalar.db.analytics.api.model.DataSource;
 import com.scalar.db.analytics.api.model.DataSourceNamespaceTable;
 import com.scalar.db.analytics.api.model.DataSourceNamespaceTableDetail;
-import com.scalar.db.analytics.api.model.Namespace;
 import com.scalar.db.analytics.auth.authz.AuthorizationService;
-import com.scalar.db.analytics.auth.authz.Permission;
-import com.scalar.db.analytics.auth.authz.PermissionRequirement;
 import com.scalar.db.analytics.auth.authz.ResourceRef;
-import com.scalar.db.analytics.auth.authz.ResourceType;
 import com.scalar.db.analytics.repository.transaction.RepositoryTransactionContext;
 import com.scalar.db.analytics.repository.transaction.RepositoryTransactionManager;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 public class TableUseCaseImpl<T extends RepositoryTransactionContext> implements TableUseCase {
@@ -42,7 +38,7 @@ public class TableUseCaseImpl<T extends RepositoryTransactionContext> implements
     List<DataSourceNamespaceTable> tables =
         tableQueryService.listByCatalogName(txManager.single(), catalogName);
     return authorizationService.filterAuthorized(
-        userId, tables, TableUseCaseImpl::tableReadRequirements);
+        userId, GET_TABLE, tables, t -> tableRef(t.getTable().getInfo().getId()));
   }
 
   @Override
@@ -52,7 +48,7 @@ public class TableUseCaseImpl<T extends RepositoryTransactionContext> implements
         tableQueryService.listByNamespaceNames(
             txManager.single(), catalogName, dataSourceName, namespaceNames);
     return authorizationService.filterAuthorized(
-        userId, tables, TableUseCaseImpl::tableReadRequirements);
+        userId, GET_TABLE, tables, t -> tableRef(t.getTable().getInfo().getId()));
   }
 
   @Override
@@ -68,7 +64,8 @@ public class TableUseCaseImpl<T extends RepositoryTransactionContext> implements
     if (detail.isEmpty()) {
       return Optional.empty();
     }
-    if (!authorizationService.authorize(userId, tableDetailReadRequirements(detail.get()))) {
+    if (!authorizationService.authorize(
+        userId, GET_TABLE, tableRef(detail.get().getTable().getInfo().getId()))) {
       throw new AnalyticsException(
           AnalyticsErrorCode.ACCESS_DENIED,
           Map.of(
@@ -87,7 +84,8 @@ public class TableUseCaseImpl<T extends RepositoryTransactionContext> implements
     if (detail.isEmpty()) {
       return Optional.empty();
     }
-    if (!authorizationService.authorize(userId, tableDetailReadRequirements(detail.get()))) {
+    if (!authorizationService.authorize(
+        userId, GET_TABLE, tableRef(detail.get().getTable().getInfo().getId()))) {
       throw new AnalyticsException(
           AnalyticsErrorCode.ACCESS_DENIED,
           Map.of("user_id", userId.toString(), "table_name", tableId.toString()));
@@ -95,42 +93,7 @@ public class TableUseCaseImpl<T extends RepositoryTransactionContext> implements
     return detail;
   }
 
-  private static List<PermissionRequirement> tableReadRequirements(DataSourceNamespaceTable table) {
-    DataSource ds = table.getDataSource();
-    Namespace ns = table.getNamespace();
-    String providerType = ds.getProvider().getType();
-    return List.of(
-        new PermissionRequirement(
-            new ResourceRef(ResourceType.TABLE, table.getTable().getInfo().getId(), providerType),
-            Set.of(Permission.TABLE_READ)),
-        new PermissionRequirement(
-            new ResourceRef(ResourceType.NAMESPACE, ns.getId(), providerType),
-            Set.of(Permission.NAMESPACE_READ)),
-        new PermissionRequirement(
-            new ResourceRef(ResourceType.DATA_SOURCE, ds.getId()),
-            Set.of(Permission.DATA_SOURCE_READ, Permission.DATA_SOURCE_ADMIN)),
-        new PermissionRequirement(
-            new ResourceRef(ResourceType.CATALOG, ds.getCatalogId()),
-            Set.of(Permission.CATALOG_READ, Permission.CATALOG_ADMIN)));
-  }
-
-  private static List<PermissionRequirement> tableDetailReadRequirements(
-      DataSourceNamespaceTableDetail detail) {
-    DataSource ds = detail.getDataSource();
-    Namespace ns = detail.getNamespace();
-    String providerType = ds.getProvider().getType();
-    return List.of(
-        new PermissionRequirement(
-            new ResourceRef(ResourceType.TABLE, detail.getTable().getInfo().getId(), providerType),
-            Set.of(Permission.TABLE_READ)),
-        new PermissionRequirement(
-            new ResourceRef(ResourceType.NAMESPACE, ns.getId(), providerType),
-            Set.of(Permission.NAMESPACE_READ)),
-        new PermissionRequirement(
-            new ResourceRef(ResourceType.DATA_SOURCE, ds.getId()),
-            Set.of(Permission.DATA_SOURCE_READ, Permission.DATA_SOURCE_ADMIN)),
-        new PermissionRequirement(
-            new ResourceRef(ResourceType.CATALOG, ds.getCatalogId()),
-            Set.of(Permission.CATALOG_READ, Permission.CATALOG_ADMIN)));
+  private static ResourceRef tableRef(UUID tableId) {
+    return PhysicalCatalogResourceType.TABLE.ref(tableId);
   }
 }

@@ -20,8 +20,10 @@ import com.scalar.db.analytics.api.model.datasource.provider.rdbms.PostgreSql;
 import com.scalar.db.analytics.api.model.datasource.provider.rdbms.Snowflake;
 import com.scalar.db.analytics.api.model.datasource.provider.rdbms.SqlServer;
 import com.scalar.db.analytics.repository.impl.spring.support.AbstractScalarDbIntegrationTest;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -59,6 +61,24 @@ class DataSourceRepositoryIntegrationTest extends AbstractScalarDbIntegrationTes
   @Test
   void findByIdShouldReturnEmptyWhenMissing() {
     assertThat(dataSourceRepository.findById(ctx, UUID.randomUUID())).isEmpty();
+  }
+
+  @Test
+  void findByIdsShouldReturnOnlyTheRequestedDataSourcesThatExist() {
+    DataSource first = postgresDetail("ids-ds-1");
+    DataSource second = postgresDetail("ids-ds-2");
+    dataSourceRepository.create(ctx, first);
+    dataSourceRepository.create(ctx, second);
+    dataSourceRepository.create(ctx, postgresDetail("ids-ds-3"));
+
+    List<DataSource> found =
+        dataSourceRepository.findByIds(
+            ctx, Set.of(first.getId(), second.getId(), UUID.randomUUID()));
+
+    assertThat(found)
+        .extracting(DataSource::getId)
+        .containsExactlyInAnyOrder(first.getId(), second.getId());
+    assertThat(dataSourceRepository.findByIds(ctx, Set.of())).isEmpty();
   }
 
   @Test

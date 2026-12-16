@@ -14,6 +14,7 @@ import com.scalar.db.analytics.api.model.Catalog;
 import com.scalar.db.analytics.repository.impl.spring.support.AbstractScalarDbIntegrationTest;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -81,6 +82,19 @@ class CatalogRepositoryIntegrationTest extends AbstractScalarDbIntegrationTest {
   @Test
   void findByIdShouldReturnEmptyWhenMissing() {
     assertThat(catalogRepository.findById(ctx, UUID.randomUUID())).isEmpty();
+  }
+
+  @Test
+  void findByIdsShouldReturnOnlyTheRequestedCatalogsThatExist() {
+    UUID first = createCatalog("catalog-ids-1");
+    UUID second = createCatalog("catalog-ids-2");
+    createCatalog("catalog-ids-3");
+
+    List<Catalog> found =
+        catalogRepository.findByIds(ctx, Set.of(first, second, UUID.randomUUID()));
+
+    assertThat(found).extracting(Catalog::getId).containsExactlyInAnyOrder(first, second);
+    assertThat(catalogRepository.findByIds(ctx, Set.of())).isEmpty();
   }
 
   @Test

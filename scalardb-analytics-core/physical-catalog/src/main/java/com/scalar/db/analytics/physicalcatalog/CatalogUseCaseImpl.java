@@ -4,16 +4,16 @@
  */
 package com.scalar.db.analytics.physicalcatalog;
 
+import static com.scalar.db.analytics.physicalcatalog.PhysicalCatalogActions.DELETE_CATALOG;
+import static com.scalar.db.analytics.physicalcatalog.PhysicalCatalogActions.GET_CATALOG;
+
 import com.scalar.db.analytics.api.error.AnalyticsErrorCode;
 import com.scalar.db.analytics.api.error.AnalyticsException;
 import com.scalar.db.analytics.api.model.Catalog;
 import com.scalar.db.analytics.api.model.DataSource;
 import com.scalar.db.analytics.auth.authz.AccessControlEntryRepository;
 import com.scalar.db.analytics.auth.authz.AuthorizationService;
-import com.scalar.db.analytics.auth.authz.Permission;
-import com.scalar.db.analytics.auth.authz.PermissionRequirement;
 import com.scalar.db.analytics.auth.authz.ResourceRef;
-import com.scalar.db.analytics.auth.authz.ResourceType;
 import com.scalar.db.analytics.repository.transaction.RepositoryTransactionContext;
 import com.scalar.db.analytics.repository.transaction.RepositoryTransactionManager;
 import com.scalar.db.analytics.schema.SchemaResolver;
@@ -21,7 +21,6 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 public class CatalogUseCaseImpl<T extends RepositoryTransactionContext> implements CatalogUseCase {
@@ -80,7 +79,7 @@ public class CatalogUseCaseImpl<T extends RepositoryTransactionContext> implemen
     if (catalog.isEmpty()) {
       return Optional.empty();
     }
-    if (!authorizationService.authorize(userId, catalogReadRequirements(catalog.get()))) {
+    if (!authorizationService.authorize(userId, GET_CATALOG, catalogRef(catalog.get()))) {
       throw new AnalyticsException(
           AnalyticsErrorCode.ACCESS_DENIED,
           Map.of("user_id", userId.toString(), "catalog_name", catalogName));
@@ -94,7 +93,7 @@ public class CatalogUseCaseImpl<T extends RepositoryTransactionContext> implemen
     if (catalog.isEmpty()) {
       return Optional.empty();
     }
-    if (!authorizationService.authorize(userId, catalogReadRequirements(catalog.get()))) {
+    if (!authorizationService.authorize(userId, GET_CATALOG, catalogRef(catalog.get()))) {
       throw new AnalyticsException(
           AnalyticsErrorCode.ACCESS_DENIED,
           Map.of("user_id", userId.toString(), "catalog_name", catalogId.toString()));
@@ -106,7 +105,7 @@ public class CatalogUseCaseImpl<T extends RepositoryTransactionContext> implemen
   public List<Catalog> listAllCatalogs(UUID userId) {
     List<Catalog> catalogs = catalogRepository.list(txManager.single());
     return authorizationService.filterAuthorized(
-        userId, catalogs, CatalogUseCaseImpl::catalogReadRequirements);
+        userId, GET_CATALOG, catalogs, CatalogUseCaseImpl::catalogRef);
   }
 
   @Override
@@ -117,7 +116,7 @@ public class CatalogUseCaseImpl<T extends RepositoryTransactionContext> implemen
           if (catalog.isEmpty()) {
             return false;
           }
-          if (!authorizationService.authorize(userId, catalogAdminRequirements(catalog.get()))) {
+          if (!authorizationService.authorize(userId, DELETE_CATALOG, catalogRef(catalog.get()))) {
             throw new AnalyticsException(
                 AnalyticsErrorCode.ACCESS_DENIED,
                 Map.of("user_id", userId.toString(), "catalog_name", catalogName));
@@ -135,7 +134,7 @@ public class CatalogUseCaseImpl<T extends RepositoryTransactionContext> implemen
           if (catalog.isEmpty()) {
             return false;
           }
-          if (!authorizationService.authorize(userId, catalogAdminRequirements(catalog.get()))) {
+          if (!authorizationService.authorize(userId, DELETE_CATALOG, catalogRef(catalog.get()))) {
             throw new AnalyticsException(
                 AnalyticsErrorCode.ACCESS_DENIED,
                 Map.of("user_id", userId.toString(), "catalog_name", catalogId.toString()));
@@ -168,17 +167,7 @@ public class CatalogUseCaseImpl<T extends RepositoryTransactionContext> implemen
     catalogRepository.deleteByName(ctx, catalogName);
   }
 
-  private static List<PermissionRequirement> catalogReadRequirements(Catalog catalog) {
-    return List.of(
-        new PermissionRequirement(
-            new ResourceRef(ResourceType.CATALOG, catalog.getId()),
-            Set.of(Permission.CATALOG_READ, Permission.CATALOG_ADMIN)));
-  }
-
-  private static List<PermissionRequirement> catalogAdminRequirements(Catalog catalog) {
-    return List.of(
-        new PermissionRequirement(
-            new ResourceRef(ResourceType.CATALOG, catalog.getId()),
-            Set.of(Permission.CATALOG_ADMIN)));
+  private static ResourceRef catalogRef(Catalog catalog) {
+    return PhysicalCatalogResourceType.CATALOG.ref(catalog.getId());
   }
 }

@@ -4,25 +4,19 @@
  */
 package com.scalar.db.analytics.auth.authz;
 
-import static java.nio.charset.StandardCharsets.UTF_8;
-
 import java.util.UUID;
 
-/** Types of resources that can be protected by access control. */
-public enum ResourceType {
-  CATALOG,
-  DATA_SOURCE,
-  NAMESPACE,
-  TABLE;
-
-  private final UUID id;
-
-  ResourceType() {
-    this.id = UUID.nameUUIDFromBytes(("resource_type:" + name()).getBytes(UTF_8));
-  }
-
-  /** Returns the stable, deterministic UUID for this resource type. */
-  public UUID id() {
-    return id;
+/**
+ * A type of resource that can be protected by access control, such as a catalog or a table. A
+ * product registers its resource types in an {@link AuthorizationRegistry}.
+ *
+ * @param id the stable identifier of the type
+ * @param name the name of the type, unique among registered types
+ */
+public record ResourceType(UUID id, String name) {
+  public ResourceType {
+    if (name.isBlank()) {
+      throw new IllegalArgumentException("A resource type name must not be blank");
+    }
   }
 }

@@ -21,6 +21,7 @@ import com.scalar.db.analytics.repository.impl.spring.support.AbstractScalarDbIn
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -115,6 +116,26 @@ class TableRepositoryIntegrationTest extends AbstractScalarDbIntegrationTest {
   @Test
   void findByIdShouldReturnEmptyWhenMissing() {
     assertThat(tableRepository.findById(ctx, UUID.randomUUID())).isEmpty();
+  }
+
+  @Test
+  void findByIdsShouldReturnOnlyTheRequestedTablesThatExist() {
+    UUID first = UUID.randomUUID();
+    UUID second = UUID.randomUUID();
+    tableRepository.create(
+        ctx, new TableDetail(new TableInfo(first, namespaceId, "ids_one"), List.of()));
+    tableRepository.create(
+        ctx, new TableDetail(new TableInfo(second, namespaceId, "ids_two"), List.of()));
+    tableRepository.create(
+        ctx,
+        new TableDetail(new TableInfo(UUID.randomUUID(), namespaceId, "ids_three"), List.of()));
+
+    List<Table> found = tableRepository.findByIds(ctx, Set.of(first, second, UUID.randomUUID()));
+
+    assertThat(found)
+        .extracting(table -> table.getInfo().getId())
+        .containsExactlyInAnyOrder(first, second);
+    assertThat(tableRepository.findByIds(ctx, Set.of())).isEmpty();
   }
 
   @Test
