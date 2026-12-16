@@ -64,8 +64,14 @@ Spark 4.0, 4.1, 4.2, and 4.3 share all sources, so the build has no version-spec
 Mill 1.0.6 builds the module with JDK 21, the newest JDK that every supported Spark version supports and the one that Microsoft Fabric Runtime 2.0 runs on.
 Spark 4.0 and 4.1 run on Java 17 and 21, and Spark 4.2 and 4.3 also on Java 25.
 The Scala compiler targets Java 17 (`-release:17`), the oldest JDK that Spark 4 supports, so the connector runs on every Java version that its Spark version supports.
-`-release:17` does not check the dependencies, so the unit tests of the `[2.13,4.0]` variant run on Java 17, which Mill downloads: a dependency class that the tests load and that needs a newer Java fails them.
-The unit tests of the `[2.13,4.2]` variant run on Java 25, which Google Cloud Dataproc runs Spark 4.2 on. All other tests, including the integration tests, run on JDK 21.
+All tests run on JDK 21 by default.
+`-release:17` does not check the dependencies, so the weekly CI also runs the unit and integration tests of the `[2.13,4.2]` variant on Java 17 and on Java 25, to catch a dependency class or code path that does not work on them.
+To run the tests on another JVM, set `SCALARDB_ANALYTICS_TEST_JVM` to its JVM ID, which Mill downloads:
+
+```bash
+SCALARDB_ANALYTICS_TEST_JVM=temurin:25 ./mill 'ciTest[2.13,4.2].unitTest'
+```
+
 The assembly relocates selected transitive libraries to avoid conflicts with the Spark runtime.
 
 ## License
