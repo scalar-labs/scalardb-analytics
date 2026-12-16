@@ -4,22 +4,20 @@
  */
 package com.scalar.db.analytics.physicalcatalog;
 
+import static com.scalar.db.analytics.physicalcatalog.PhysicalCatalogActions.GET_NAMESPACE;
+
 import com.scalar.db.analytics.api.error.AnalyticsErrorCode;
 import com.scalar.db.analytics.api.error.AnalyticsException;
 import com.scalar.db.analytics.api.model.DataSource;
 import com.scalar.db.analytics.api.model.DataSourceNamespace;
 import com.scalar.db.analytics.api.model.Namespace;
 import com.scalar.db.analytics.auth.authz.AuthorizationService;
-import com.scalar.db.analytics.auth.authz.Permission;
-import com.scalar.db.analytics.auth.authz.PermissionRequirement;
 import com.scalar.db.analytics.auth.authz.ResourceRef;
-import com.scalar.db.analytics.auth.authz.ResourceType;
 import com.scalar.db.analytics.repository.transaction.RepositoryTransactionContext;
 import com.scalar.db.analytics.repository.transaction.RepositoryTransactionManager;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 public class NamespaceUseCaseImpl<T extends RepositoryTransactionContext>
@@ -48,7 +46,7 @@ public class NamespaceUseCaseImpl<T extends RepositoryTransactionContext>
     List<DataSourceNamespace> namespaces =
         namespaceQueryService.listByCatalogName(txManager.single(), catalogName);
     return authorizationService.filterAuthorized(
-        userId, namespaces, NamespaceUseCaseImpl::namespaceReadRequirements);
+        userId, GET_NAMESPACE, namespaces, ns -> namespaceRef(ns.getNamespace()));
   }
 
   @Override
@@ -61,7 +59,7 @@ public class NamespaceUseCaseImpl<T extends RepositoryTransactionContext>
       return Optional.empty();
     }
     if (!authorizationService.authorize(
-        userId, namespaceReadRequirements(dataSourceNamespace.get()))) {
+        userId, GET_NAMESPACE, namespaceRef(dataSourceNamespace.get().getNamespace()))) {
       throw new AnalyticsException(
           AnalyticsErrorCode.ACCESS_DENIED,
           Map.of(
@@ -87,8 +85,7 @@ public class NamespaceUseCaseImpl<T extends RepositoryTransactionContext>
               + " references non-existent data source "
               + namespace.get().getDataSourceId());
     }
-    if (!authorizationService.authorize(
-        userId, namespaceReadRequirements(namespace.get(), dataSource.get()))) {
+    if (!authorizationService.authorize(userId, GET_NAMESPACE, namespaceRef(namespace.get()))) {
       throw new AnalyticsException(
           AnalyticsErrorCode.ACCESS_DENIED,
           Map.of("user_id", userId.toString(), "namespace_name", namespaceId.toString()));
@@ -96,23 +93,7 @@ public class NamespaceUseCaseImpl<T extends RepositoryTransactionContext>
     return namespace;
   }
 
-  private static List<PermissionRequirement> namespaceReadRequirements(
-      DataSourceNamespace dsNamespace) {
-    return namespaceReadRequirements(dsNamespace.getNamespace(), dsNamespace.getDataSource());
-  }
-
-  private static List<PermissionRequirement> namespaceReadRequirements(
-      Namespace namespace, DataSource dataSource) {
-    String providerType = dataSource.getProvider().getType();
-    return List.of(
-        new PermissionRequirement(
-            new ResourceRef(ResourceType.NAMESPACE, namespace.getId(), providerType),
-            Set.of(Permission.NAMESPACE_READ)),
-        new PermissionRequirement(
-            new ResourceRef(ResourceType.DATA_SOURCE, dataSource.getId()),
-            Set.of(Permission.DATA_SOURCE_READ, Permission.DATA_SOURCE_ADMIN)),
-        new PermissionRequirement(
-            new ResourceRef(ResourceType.CATALOG, dataSource.getCatalogId()),
-            Set.of(Permission.CATALOG_READ, Permission.CATALOG_ADMIN)));
+  private static ResourceRef namespaceRef(Namespace namespace) {
+    return PhysicalCatalogResourceType.NAMESPACE.ref(namespace.getId());
   }
 }

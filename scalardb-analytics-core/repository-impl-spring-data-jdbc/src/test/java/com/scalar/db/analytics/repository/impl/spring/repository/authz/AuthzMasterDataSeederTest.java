@@ -11,8 +11,8 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.scalar.db.analytics.auth.authz.Permission;
-import com.scalar.db.analytics.auth.authz.ResourceType;
+import com.scalar.db.analytics.physicalcatalog.PhysicalCatalogPermission;
+import com.scalar.db.analytics.physicalcatalog.PhysicalCatalogResourceType;
 import com.scalar.db.analytics.repository.impl.spring.repository.jdbc.authz.PermissionEntity;
 import com.scalar.db.analytics.repository.impl.spring.repository.jdbc.authz.PermissionJdbcRepository;
 import com.scalar.db.analytics.repository.impl.spring.repository.jdbc.authz.ResourceTypeEntity;
@@ -44,7 +44,7 @@ class AuthzMasterDataSeederTest {
 
     seeder.seedResourceTypes();
 
-    verify(resourceTypeJdbcRepository, times(ResourceType.values().length))
+    verify(resourceTypeJdbcRepository, times(PhysicalCatalogResourceType.values().length))
         .insert(any(ResourceTypeEntity.class));
   }
 
@@ -64,7 +64,7 @@ class AuthzMasterDataSeederTest {
 
     seeder.seedPermissions();
 
-    verify(permissionJdbcRepository, times(Permission.values().length))
+    verify(permissionJdbcRepository, times(PhysicalCatalogPermission.values().length))
         .insert(any(PermissionEntity.class));
   }
 

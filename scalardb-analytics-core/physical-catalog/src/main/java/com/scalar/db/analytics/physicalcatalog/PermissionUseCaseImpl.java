@@ -4,6 +4,8 @@
  */
 package com.scalar.db.analytics.physicalcatalog;
 
+import static com.scalar.db.analytics.physicalcatalog.PhysicalCatalogActions.MANAGE_PERMISSIONS;
+
 import com.scalar.db.analytics.api.error.AnalyticsErrorCode;
 import com.scalar.db.analytics.api.error.AnalyticsException;
 import com.scalar.db.analytics.api.model.Catalog;
@@ -19,7 +21,6 @@ import com.scalar.db.analytics.auth.authz.Permission;
 import com.scalar.db.analytics.auth.authz.PermissionSource;
 import com.scalar.db.analytics.auth.authz.ResourceNames;
 import com.scalar.db.analytics.auth.authz.ResourceRef;
-import com.scalar.db.analytics.auth.authz.ResourceType;
 import com.scalar.db.analytics.auth.authz.Role;
 import com.scalar.db.analytics.auth.authz.RoleAssignment;
 import com.scalar.db.analytics.auth.authz.RoleAssignmentRepository;
@@ -315,7 +316,8 @@ public class PermissionUseCaseImpl<T extends RepositoryTransactionContext>
       UUID resourceId) {
     DataSource dataSource = resolveOwningDataSource(ctx, permission, resourceId);
     UUID catalogId = dataSource != null ? dataSource.getCatalogId() : resourceId;
-    if (!authorizationService.authorizePermissionManagement(userId, catalogId)) {
+    if (!authorizationService.authorize(
+        userId, MANAGE_PERMISSIONS, PhysicalCatalogResourceType.CATALOG.ref(catalogId))) {
       throw new AnalyticsException(
           AnalyticsErrorCode.ACCESS_DENIED, Map.of("user_id", userId.toString()));
     }
@@ -323,8 +325,7 @@ public class PermissionUseCaseImpl<T extends RepositoryTransactionContext>
     // grant would silently have no effect. Reject it instead.
     if (dataSource != null
         && authorizationService.isAclDelegated(
-            new ResourceRef(
-                permission.resourceType(), resourceId, dataSource.getProvider().getType()))) {
+            new ResourceRef(permission.resourceType(), resourceId))) {
       throw new AnalyticsException(
           AnalyticsErrorCode.RESOURCE_UNDER_ACL_DELEGATION,
           Map.of(
@@ -344,7 +345,8 @@ public class PermissionUseCaseImpl<T extends RepositoryTransactionContext>
       Permission permission,
       UUID resourceId) {
     UUID catalogId = resolveCatalogId(ctx, permission, resourceId);
-    if (!authorizationService.authorizePermissionManagement(userId, catalogId)) {
+    if (!authorizationService.authorize(
+        userId, MANAGE_PERMISSIONS, PhysicalCatalogResourceType.CATALOG.ref(catalogId))) {
       throw new AnalyticsException(
           AnalyticsErrorCode.ACCESS_DENIED, Map.of("user_id", userId.toString()));
     }
@@ -439,7 +441,7 @@ public class PermissionUseCaseImpl<T extends RepositoryTransactionContext>
     for (EffectivePermission permission : permissions) {
       Optional<ResourceNames> names =
           resolveResourceNames(
-              ctx, cache, permission.permission().resourceType(), permission.resourceId());
+              ctx, cache, physicalResourceType(permission.permission()), permission.resourceId());
       result.add(permission.withResourceNames(names.orElse(null)));
     }
     return result;
@@ -448,7 +450,10 @@ public class PermissionUseCaseImpl<T extends RepositoryTransactionContext>
   // Not Map.computeIfAbsent: resolving a resource resolves its parents through the same cache, and
   // HashMap rejects a modification from inside computeIfAbsent.
   private Optional<ResourceNames> resolveResourceNames(
-      T ctx, Map<UUID, Optional<ResourceNames>> cache, ResourceType resourceType, UUID resourceId) {
+      T ctx,
+      Map<UUID, Optional<ResourceNames>> cache,
+      PhysicalCatalogResourceType resourceType,
+      UUID resourceId) {
     Optional<ResourceNames> cached = cache.get(resourceId);
     if (cached != null) {
       return cached;
@@ -459,7 +464,10 @@ public class PermissionUseCaseImpl<T extends RepositoryTransactionContext>
   }
 
   private Optional<ResourceNames> lookUpResourceNames(
-      T ctx, Map<UUID, Optional<ResourceNames>> cache, ResourceType resourceType, UUID resourceId) {
+      T ctx,
+      Map<UUID, Optional<ResourceNames>> cache,
+      PhysicalCatalogResourceType resourceType,
+      UUID resourceId) {
     return switch (resourceType) {
       case CATALOG ->
           catalogRepository
@@ -470,7 +478,8 @@ public class PermissionUseCaseImpl<T extends RepositoryTransactionContext>
               .findById(ctx, resourceId)
               .flatMap(
                   ds ->
-                      resolveResourceNames(ctx, cache, ResourceType.CATALOG, ds.getCatalogId())
+                      resolveResourceNames(
+                              ctx, cache, PhysicalCatalogResourceType.CATALOG, ds.getCatalogId())
                           .map(
                               c ->
                                   new ResourceNames(
@@ -481,7 +490,10 @@ public class PermissionUseCaseImpl<T extends RepositoryTransactionContext>
               .flatMap(
                   ns ->
                       resolveResourceNames(
-                              ctx, cache, ResourceType.DATA_SOURCE, ns.getDataSourceId())
+                              ctx,
+                              cache,
+                              PhysicalCatalogResourceType.DATA_SOURCE,
+                              ns.getDataSourceId())
                           .map(
                               ds ->
                                   new ResourceNames(
@@ -492,7 +504,10 @@ public class PermissionUseCaseImpl<T extends RepositoryTransactionContext>
               .flatMap(
                   table ->
                       resolveResourceNames(
-                              ctx, cache, ResourceType.NAMESPACE, table.getInfo().getNamespaceId())
+                              ctx,
+                              cache,
+                              PhysicalCatalogResourceType.NAMESPACE,
+                              table.getInfo().getNamespaceId())
                           .map(
                               ns ->
                                   new ResourceNames(
@@ -608,7 +623,7 @@ public class PermissionUseCaseImpl<T extends RepositoryTransactionContext>
    */
   private @Nullable DataSource resolveOwningDataSource(
       T ctx, Permission permission, UUID resourceId) {
-    return switch (permission.resourceType()) {
+    return switch (physicalResourceType(permission)) {
       case CATALOG -> null;
       case DATA_SOURCE ->
           dataSourceRepository
@@ -659,6 +674,14 @@ public class PermissionUseCaseImpl<T extends RepositoryTransactionContext>
   }
 
   /** Returns the data source of an existing namespace, whose absence is an integrity problem. */
+  private static PhysicalCatalogResourceType physicalResourceType(Permission permission) {
+    return PhysicalCatalogResourceType.of(permission.resourceType())
+        .orElseThrow(
+            () ->
+                new IllegalArgumentException(
+                    "Not a physical catalog permission: " + permission.name()));
+  }
+
   private DataSource findParentDataSource(T ctx, Namespace namespace) {
     return dataSourceRepository
         .findById(ctx, namespace.getDataSourceId())

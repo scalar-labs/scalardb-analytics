@@ -10,12 +10,12 @@ import com.scalar.db.analytics.api.error.AnalyticsException;
 import com.scalar.db.analytics.auth.UserUseCase;
 import com.scalar.db.analytics.auth.authz.EffectivePermission;
 import com.scalar.db.analytics.auth.authz.GranteeType;
-import com.scalar.db.analytics.auth.authz.Permission;
 import com.scalar.db.analytics.auth.authz.PermissionSource;
 import com.scalar.db.analytics.auth.authz.ResourceNames;
 import com.scalar.db.analytics.auth.authz.RoleUseCase;
 import com.scalar.db.analytics.physicalcatalog.CatalogUseCase;
 import com.scalar.db.analytics.physicalcatalog.PermissionUseCase;
+import com.scalar.db.analytics.physicalcatalog.PhysicalCatalogPermission;
 import com.scalar.db.analytics.server.support.UseCaseIntegrationTestBase;
 import java.util.List;
 import java.util.UUID;
@@ -50,7 +50,11 @@ class PermissionUseCaseIntegrationTest extends UseCaseIntegrationTestBase {
   void tearDown() {
     try {
       permissionUseCase.revokeCatalogPermission(
-          adminId, GranteeType.USER, "alice-perm", Permission.CATALOG_READ, "perm-test-catalog");
+          adminId,
+          GranteeType.USER,
+          "alice-perm",
+          PhysicalCatalogPermission.CATALOG_READ.permission(),
+          "perm-test-catalog");
     } catch (AnalyticsException ignored) {
     }
     try {
@@ -70,52 +74,76 @@ class PermissionUseCaseIntegrationTest extends UseCaseIntegrationTestBase {
   @Test
   void grantAndRevokeCatalogPermission_byName_shouldWork() {
     permissionUseCase.grantCatalogPermission(
-        adminId, GranteeType.USER, "alice-perm", Permission.CATALOG_READ, "perm-test-catalog");
+        adminId,
+        GranteeType.USER,
+        "alice-perm",
+        PhysicalCatalogPermission.CATALOG_READ.permission(),
+        "perm-test-catalog");
 
     List<EffectivePermission> perms = permissionUseCase.listPermissions(adminId, "alice-perm");
     assertThat(perms)
         .anyMatch(
             p ->
-                p.permission() == Permission.CATALOG_READ
+                p.permission() == PhysicalCatalogPermission.CATALOG_READ.permission()
                     && p.source() == PermissionSource.DIRECT
                     && new ResourceNames("perm-test-catalog", null, List.of(), null)
                         .equals(p.resourceNames()));
 
     permissionUseCase.revokeCatalogPermission(
-        adminId, GranteeType.USER, "alice-perm", Permission.CATALOG_READ, "perm-test-catalog");
+        adminId,
+        GranteeType.USER,
+        "alice-perm",
+        PhysicalCatalogPermission.CATALOG_READ.permission(),
+        "perm-test-catalog");
 
     perms = permissionUseCase.listPermissions(adminId, "alice-perm");
     assertThat(perms)
         .noneMatch(
-            p -> p.permission() == Permission.CATALOG_READ && p.resourceId().equals(catalogId));
+            p ->
+                p.permission() == PhysicalCatalogPermission.CATALOG_READ.permission()
+                    && p.resourceId().equals(catalogId));
   }
 
   @Test
   void grantPermissionById_shouldWork() {
     permissionUseCase.grantPermissionById(
-        adminId, GranteeType.USER, aliceUserId, Permission.CATALOG_READ, catalogId);
+        adminId,
+        GranteeType.USER,
+        aliceUserId,
+        PhysicalCatalogPermission.CATALOG_READ.permission(),
+        catalogId);
 
     List<EffectivePermission> perms = permissionUseCase.listPermissionsById(adminId, aliceUserId);
     assertThat(perms)
         .anyMatch(
-            p -> p.permission() == Permission.CATALOG_READ && p.resourceId().equals(catalogId));
+            p ->
+                p.permission() == PhysicalCatalogPermission.CATALOG_READ.permission()
+                    && p.resourceId().equals(catalogId));
 
     permissionUseCase.revokePermissionById(
-        adminId, GranteeType.USER, aliceUserId, Permission.CATALOG_READ, catalogId);
+        adminId,
+        GranteeType.USER,
+        aliceUserId,
+        PhysicalCatalogPermission.CATALOG_READ.permission(),
+        catalogId);
   }
 
   @Test
   void roleBasedPermission_shouldShowViaRoleSource() {
     roleUseCase.createRole(adminId, "perm-test-role");
     permissionUseCase.grantCatalogPermission(
-        adminId, GranteeType.ROLE, "perm-test-role", Permission.CATALOG_READ, "perm-test-catalog");
+        adminId,
+        GranteeType.ROLE,
+        "perm-test-role",
+        PhysicalCatalogPermission.CATALOG_READ.permission(),
+        "perm-test-catalog");
     roleUseCase.grantRole(adminId, "perm-test-role", "alice-perm");
 
     List<EffectivePermission> perms = permissionUseCase.listPermissions(adminId, "alice-perm");
     assertThat(perms)
         .anyMatch(
             p ->
-                p.permission() == Permission.CATALOG_READ
+                p.permission() == PhysicalCatalogPermission.CATALOG_READ.permission()
                     && p.source() == PermissionSource.VIA_ROLE);
 
     roleUseCase.revokeRole(adminId, "perm-test-role", "alice-perm");

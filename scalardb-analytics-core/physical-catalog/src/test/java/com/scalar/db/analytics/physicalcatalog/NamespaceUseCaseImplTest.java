@@ -69,7 +69,7 @@ class NamespaceUseCaseImplTest {
     testDataSourceNamespace = new DataSourceNamespace(testDataSource, testNamespace);
 
     org.mockito.Mockito.lenient()
-        .when(authorizationService.authorize(any(), any()))
+        .when(authorizationService.authorize(any(), any(), any()))
         .thenReturn(true);
   }
 
@@ -81,7 +81,7 @@ class NamespaceUseCaseImplTest {
     DataSourceNamespace dsNs2 = new DataSourceNamespace(testDataSource, ns2);
     when(namespaceQueryService.listByCatalogName(any(), eq(CATALOG_NAME)))
         .thenReturn(List.of(testDataSourceNamespace, dsNs2));
-    when(authorizationService.filterAuthorized(eq(USER_ID), any(), any()))
+    when(authorizationService.filterAuthorized(eq(USER_ID), any(), any(), any()))
         .thenReturn(List.of(dsNs2));
 
     List<DataSourceNamespace> result = namespaceUseCase.listNamespaces(USER_ID, CATALOG_NAME);
@@ -102,7 +102,7 @@ class NamespaceUseCaseImplTest {
             USER_ID, CATALOG_NAME, DATA_SOURCE_NAME, NAMESPACE_NAMES);
 
     assertThat(result).isPresent().contains(testNamespace);
-    verify(authorizationService).authorize(eq(USER_ID), any());
+    verify(authorizationService).authorize(eq(USER_ID), any(), any());
   }
 
   @Test
@@ -110,7 +110,7 @@ class NamespaceUseCaseImplTest {
     when(namespaceQueryService.findByCatalogAndDataSourceAndNames(
             any(), eq(CATALOG_NAME), eq(DATA_SOURCE_NAME), eq(NAMESPACE_NAMES)))
         .thenReturn(Optional.of(testDataSourceNamespace));
-    when(authorizationService.authorize(eq(USER_ID), any())).thenReturn(false);
+    when(authorizationService.authorize(eq(USER_ID), any(), any())).thenReturn(false);
 
     assertThatThrownBy(
             () ->
@@ -130,7 +130,7 @@ class NamespaceUseCaseImplTest {
             USER_ID, CATALOG_NAME, DATA_SOURCE_NAME, NAMESPACE_NAMES);
 
     assertThat(result).isEmpty();
-    verify(authorizationService, never()).authorize(any(), any());
+    verify(authorizationService, never()).authorize(any(), any(), any());
   }
 
   // describeNamespaceById
@@ -145,7 +145,7 @@ class NamespaceUseCaseImplTest {
     Optional<Namespace> result = namespaceUseCase.describeNamespaceById(USER_ID, NAMESPACE_ID);
 
     assertThat(result).isPresent().contains(testNamespace);
-    verify(authorizationService).authorize(eq(USER_ID), any());
+    verify(authorizationService).authorize(eq(USER_ID), any(), any());
   }
 
   @Test
@@ -154,7 +154,7 @@ class NamespaceUseCaseImplTest {
         .thenReturn(Optional.of(testNamespace));
     when(dataSourceRepository.findById(any(), eq(DATA_SOURCE_ID)))
         .thenReturn(Optional.of(testDataSource));
-    when(authorizationService.authorize(eq(USER_ID), any())).thenReturn(false);
+    when(authorizationService.authorize(eq(USER_ID), any(), any())).thenReturn(false);
 
     assertThatThrownBy(() -> namespaceUseCase.describeNamespaceById(USER_ID, NAMESPACE_ID))
         .isInstanceOf(AnalyticsException.class);
@@ -167,7 +167,7 @@ class NamespaceUseCaseImplTest {
     Optional<Namespace> result = namespaceUseCase.describeNamespaceById(USER_ID, NAMESPACE_ID);
 
     assertThat(result).isEmpty();
-    verify(authorizationService, never()).authorize(any(), any());
+    verify(authorizationService, never()).authorize(any(), any(), any());
   }
 
   @Test

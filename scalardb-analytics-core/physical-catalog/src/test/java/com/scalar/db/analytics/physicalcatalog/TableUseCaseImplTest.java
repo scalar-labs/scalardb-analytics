@@ -78,7 +78,7 @@ class TableUseCaseImplTest {
         new DataSourceNamespaceTableDetail(testDataSource, testNamespace, tableDetail);
 
     org.mockito.Mockito.lenient()
-        .when(authorizationService.authorize(any(), any()))
+        .when(authorizationService.authorize(any(), any(), any()))
         .thenReturn(true);
   }
 
@@ -92,7 +92,8 @@ class TableUseCaseImplTest {
         new DataSourceNamespaceTable(testDataSource, testNamespace, table2);
     when(tableQueryService.listByCatalogName(any(), eq(CATALOG_NAME)))
         .thenReturn(List.of(testTable, t2));
-    when(authorizationService.filterAuthorized(eq(USER_ID), any(), any())).thenReturn(List.of(t2));
+    when(authorizationService.filterAuthorized(eq(USER_ID), any(), any(), any()))
+        .thenReturn(List.of(t2));
 
     List<DataSourceNamespaceTable> result = tableUseCase.listTables(USER_ID, CATALOG_NAME);
 
@@ -106,7 +107,7 @@ class TableUseCaseImplTest {
     when(tableQueryService.listByNamespaceNames(
             any(), eq(CATALOG_NAME), eq(DATA_SOURCE_NAME), eq(NAMESPACE_NAMES)))
         .thenReturn(List.of(testTable));
-    when(authorizationService.filterAuthorized(eq(USER_ID), any(), any()))
+    when(authorizationService.filterAuthorized(eq(USER_ID), any(), any(), any()))
         .thenReturn(List.of(testTable));
 
     List<DataSourceNamespaceTable> result =
@@ -129,7 +130,7 @@ class TableUseCaseImplTest {
             USER_ID, CATALOG_NAME, DATA_SOURCE_NAME, NAMESPACE_NAMES, TABLE_NAME);
 
     assertThat(result).isPresent().contains(testTableDetail);
-    verify(authorizationService).authorize(eq(USER_ID), any());
+    verify(authorizationService).authorize(eq(USER_ID), any(), any());
   }
 
   @Test
@@ -137,7 +138,7 @@ class TableUseCaseImplTest {
     when(tableQueryService.findDetailByName(
             any(), eq(CATALOG_NAME), eq(DATA_SOURCE_NAME), eq(NAMESPACE_NAMES), eq(TABLE_NAME)))
         .thenReturn(Optional.of(testTableDetail));
-    when(authorizationService.authorize(eq(USER_ID), any())).thenReturn(false);
+    when(authorizationService.authorize(eq(USER_ID), any(), any())).thenReturn(false);
 
     assertThatThrownBy(
             () ->
@@ -157,7 +158,7 @@ class TableUseCaseImplTest {
             USER_ID, CATALOG_NAME, DATA_SOURCE_NAME, NAMESPACE_NAMES, TABLE_NAME);
 
     assertThat(result).isEmpty();
-    verify(authorizationService, never()).authorize(any(), any());
+    verify(authorizationService, never()).authorize(any(), any(), any());
   }
 
   // describeTableById
@@ -171,14 +172,14 @@ class TableUseCaseImplTest {
         tableUseCase.describeTableById(USER_ID, TABLE_ID);
 
     assertThat(result).isPresent().contains(testTableDetail);
-    verify(authorizationService).authorize(eq(USER_ID), any());
+    verify(authorizationService).authorize(eq(USER_ID), any(), any());
   }
 
   @Test
   void describeTableById_whenAccessDenied_shouldThrowException() throws Throwable {
     when(tableQueryService.findDetailById(any(), eq(TABLE_ID)))
         .thenReturn(Optional.of(testTableDetail));
-    when(authorizationService.authorize(eq(USER_ID), any())).thenReturn(false);
+    when(authorizationService.authorize(eq(USER_ID), any(), any())).thenReturn(false);
 
     assertThatThrownBy(() -> tableUseCase.describeTableById(USER_ID, TABLE_ID))
         .isInstanceOf(AnalyticsException.class);
@@ -192,7 +193,7 @@ class TableUseCaseImplTest {
         tableUseCase.describeTableById(USER_ID, TABLE_ID);
 
     assertThat(result).isEmpty();
-    verify(authorizationService, never()).authorize(any(), any());
+    verify(authorizationService, never()).authorize(any(), any(), any());
   }
 
   // RepositoryException wrapping

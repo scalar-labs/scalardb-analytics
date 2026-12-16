@@ -14,7 +14,6 @@ import java.util.function.Function;
  * <p>Used when authorization is disabled (i.e., {@code auth.enabled=false}).
  */
 public class NoOpAuthorizationService implements AuthorizationService {
-
   @Override
   public boolean authorizeSuperAdmin(UUID userId) {
     // No-op: always allowed
@@ -22,13 +21,7 @@ public class NoOpAuthorizationService implements AuthorizationService {
   }
 
   @Override
-  public boolean authorize(UUID userId, List<PermissionRequirement> requirements) {
-    // No-op: always allowed
-    return true;
-  }
-
-  @Override
-  public boolean authorizePermissionManagement(UUID userId, UUID catalogId) {
+  public boolean authorize(UUID userId, Action action, ResourceRef resource) {
     // No-op: always allowed
     return true;
   }
@@ -41,7 +34,7 @@ public class NoOpAuthorizationService implements AuthorizationService {
 
   @Override
   public <R> List<R> filterAuthorized(
-      UUID userId, List<R> items, Function<R, List<PermissionRequirement>> requirementsMapper) {
+      UUID userId, Action action, List<R> items, Function<R, ResourceRef> resourceMapper) {
     // No-op: all items allowed
     return List.copyOf(items);
   }

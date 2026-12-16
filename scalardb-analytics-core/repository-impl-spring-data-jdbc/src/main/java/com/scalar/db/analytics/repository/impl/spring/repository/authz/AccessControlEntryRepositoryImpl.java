@@ -78,7 +78,7 @@ public class AccessControlEntryRepositoryImpl
             AnalyticsErrorCode.PERMISSION_ALREADY_GRANTED,
             Map.of(
                 "role_name", entry.granteeId().toString(),
-                "permission", entry.permission().toString(),
+                "permission", entry.permission().name(),
                 "resource", entry.resourceId().toString()));
       }
       AccessControlEntryEntity entity =

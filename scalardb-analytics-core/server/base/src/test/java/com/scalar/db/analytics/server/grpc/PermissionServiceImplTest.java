@@ -11,7 +11,6 @@ import static org.mockito.Mockito.when;
 
 import com.scalar.db.analytics.auth.authz.EffectivePermission;
 import com.scalar.db.analytics.auth.authz.GranteeType;
-import com.scalar.db.analytics.auth.authz.Permission;
 import com.scalar.db.analytics.auth.authz.PermissionSource;
 import com.scalar.db.analytics.auth.authz.ResourceNames;
 import com.scalar.db.analytics.grpc.generated.auth.v1.GrantCatalogPermissionRequest;
@@ -22,6 +21,7 @@ import com.scalar.db.analytics.grpc.generated.auth.v1.PermissionServiceGrpc;
 import com.scalar.db.analytics.grpc.generated.auth.v1.PermissionType;
 import com.scalar.db.analytics.grpc.generated.auth.v1.RevokeCatalogPermissionRequest;
 import com.scalar.db.analytics.physicalcatalog.PermissionUseCase;
+import com.scalar.db.analytics.physicalcatalog.PhysicalCatalogPermission;
 import io.grpc.Channel;
 import io.grpc.Context;
 import io.grpc.Contexts;
@@ -73,7 +73,11 @@ class PermissionServiceImplTest {
 
     verify(useCase)
         .grantCatalogPermission(
-            USER_ID, GranteeType.USER, granteeName, Permission.CATALOG_READ, "prod");
+            USER_ID,
+            GranteeType.USER,
+            granteeName,
+            PhysicalCatalogPermission.CATALOG_READ.permission(),
+            "prod");
   }
 
   @Test
@@ -92,7 +96,12 @@ class PermissionServiceImplTest {
 
     verify(useCase)
         .grantDataSourcePermission(
-            USER_ID, GranteeType.USER, granteeName, Permission.DATA_SOURCE_ADMIN, "prod", "ds1");
+            USER_ID,
+            GranteeType.USER,
+            granteeName,
+            PhysicalCatalogPermission.DATA_SOURCE_ADMIN.permission(),
+            "prod",
+            "ds1");
   }
 
   @Test
@@ -110,7 +119,11 @@ class PermissionServiceImplTest {
 
     verify(useCase)
         .revokeCatalogPermission(
-            USER_ID, GranteeType.ROLE, granteeName, Permission.DATA_SOURCE_ADMIN, "prod");
+            USER_ID,
+            GranteeType.ROLE,
+            granteeName,
+            PhysicalCatalogPermission.DATA_SOURCE_ADMIN.permission(),
+            "prod");
   }
 
   @Test
@@ -122,21 +135,21 @@ class PermissionServiceImplTest {
         .thenReturn(
             List.of(
                 new EffectivePermission(
-                    Permission.TABLE_READ,
+                    PhysicalCatalogPermission.TABLE_READ.permission(),
                     tableId,
                     PermissionSource.DIRECT,
                     null,
                     null,
                     new ResourceNames("cat", "ds", List.of("db", "public"), "orders")),
                 new EffectivePermission(
-                    Permission.CATALOG_READ,
+                    PhysicalCatalogPermission.CATALOG_READ.permission(),
                     catalogId,
                     PermissionSource.DIRECT,
                     null,
                     null,
                     new ResourceNames("cat", null, List.of(), null)),
                 new EffectivePermission(
-                    Permission.TABLE_READ,
+                    PhysicalCatalogPermission.TABLE_READ.permission(),
                     UUID.randomUUID(),
                     PermissionSource.DIRECT,
                     null,
@@ -171,9 +184,13 @@ class PermissionServiceImplTest {
     List<EffectivePermission> permissions =
         List.of(
             new EffectivePermission(
-                Permission.CATALOG_READ, catalogId, PermissionSource.DIRECT, null, null),
+                PhysicalCatalogPermission.CATALOG_READ.permission(),
+                catalogId,
+                PermissionSource.DIRECT,
+                null,
+                null),
             new EffectivePermission(
-                Permission.DATA_SOURCE_READ,
+                PhysicalCatalogPermission.DATA_SOURCE_READ.permission(),
                 catalogId,
                 PermissionSource.VIA_ROLE,
                 roleId,
