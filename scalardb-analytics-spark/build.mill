@@ -83,29 +83,18 @@ object SparkVersion {
     Cross.ToSegments[SparkVersion](v => List(v.short))
 }
 
-/** A JVM other than Mill's that the unit tests of one variant run on. */
-trait UnitTestJvm extends JavaHomeModule {
-  def variant: (ScalaVersion, SparkVersion)
-}
+// All tests run on Mill's JDK 21 (see the header), the newest Java that every supported Spark
+// release supports. `-release:17` checks only our own code against the Java 17 API, not the
+// dependencies that the connector bundles, and Spark 4.2 and later also run on Java 25. The weekly
+// CI therefore runs the unit and integration tests of the Spark 4.2 variant on Java 17 and on Java
+// 25 as well, by setting `SCALARDB_ANALYTICS_TEST_JVM` to a JVM ID such as `temurin:25`. When it is
+// set, every test module runs on that JVM, which Mill downloads.
+object TestJvm extends JavaHomeModule {
+  def jvmIdFromEnv: T[Option[String]] =
+    Task.Input(Task.env.get("SCALARDB_ANALYTICS_TEST_JVM").map(_.trim).filter(_.nonEmpty))
 
-// Mill runs on JDK 21 (see the header), and `-release:17` checks only our own code against the Java
-// 17 API, not the dependencies that the connector bundles. The unit tests of one variant therefore
-// run on Java 17, the oldest Java that Spark 4 supports, so that a dependency class they load that
-// needs a newer Java fails them. The variant is Spark 4.0, the oldest release line. The other unit
-// tests run on Mill's JDK 21, except those of Spark 4.2 (see `Java25UnitTests`), and all integration
-// tests run on JDK 21.
-object Java17UnitTests extends UnitTestJvm {
-  def jvmId                                 = "temurin:17"
-  val variant: (ScalaVersion, SparkVersion) = (ScalaVersion.V213, SparkVersion.V40)
-}
-
-// Spark 4.2 is the first release line that supports Java 25, and Google Cloud Dataproc (image 4.0
-// and Serverless runtime 4.0) runs Spark 4.2 on Java 25. Mill cannot move to JDK 25 while Spark 4.0
-// and 4.1 are supported, so the unit tests of the Spark 4.2 variant run on Java 25 instead, to fail
-// on a bundled dependency or a code path that does not work on it.
-object Java25UnitTests extends UnitTestJvm {
-  def jvmId                                 = "temurin:25"
-  val variant: (ScalaVersion, SparkVersion) = (ScalaVersion.V213, SparkVersion.V42)
+  // An empty ID leaves `javaHome` empty, so the tests run on Mill's JDK.
+  def jvmId = Task(jvmIdFromEnv().getOrElse(""))
 
   // The JVM index that Mill 1.0.6 pins (0.0.4-116) has no Temurin 25. This one resolves it to
   // 25.0.3, the first update that Spark does not deprecate ("Java 25 prior to version 25.0.3
@@ -257,31 +246,19 @@ trait BaseModule extends ScalaModule with ScalafmtModule with ScalafixModule wit
     if (wartRemoverEnabled) Seq(mvn"org.wartremover:::wartremover:${WartRemover.version}")
     else Seq.empty[Dep]
 
-  /** The JVM that the unit tests run on, if not Mill's own (see `UnitTestJvm`). */
-  def unitTestJvm: Option[JavaHomeModule]
-
   trait TestBaseModule extends ScalaTests with TestModule.ScalaTest {
     def mvnDeps = Seq(
       mvn"org.scalatest::scalatest:${Versions.scalatest}"
     )
 
-    /** Whether this test module runs on `unitTestJvm`. */
-    def isUnitTest: Boolean = true
+    // `javaHome` selects the JVM that both compiles and runs the tests: `TestJvm` if it is set, and
+    // otherwise that of the module they test.
+    override def javaHome = Task(TestJvm.javaHome().orElse(super.javaHome()))
 
-    // Test modules take the JVM of the module they test; `javaHome` selects the JVM that both
-    // compiles and runs the tests.
-    override def javaHome = unitTestJvm match {
-      case Some(jvm) if isUnitTest => jvm.javaHome
-      case _                       => super.javaHome
-    }
-
-    // With a `javaHome` of its own, Mill 1.0.6 discovers the tests for parallel runs in a separate
-    // JVM, which never exits because ScalaTest leaves a non-daemon thread running. Running the
-    // tests in a single JVM skips that step.
-    override def testParallelism = Task {
-      val parallel = super.testParallelism()
-      parallel && !(isUnitTest && unitTestJvm.isDefined)
-    }
+    // On `TestJvm`, Mill 1.0.6 discovers the tests for parallel runs in a separate JVM, which never
+    // exits because ScalaTest leaves a non-daemon thread running. Running the tests in a single JVM
+    // skips that step.
+    override def testParallelism = Task(super.testParallelism() && TestJvm.javaHome().isEmpty)
   }
 }
 
@@ -291,9 +268,6 @@ trait CrossBuildModule extends Cross.Module2[ScalaVersion, SparkVersion] with Ba
   def sparkVersion = crossValue2.version
 
   def wartRemoverEnabled = (crossValue, crossValue2) == WartRemover.variant
-
-  def unitTestJvm =
-    Seq[UnitTestJvm](Java17UnitTests, Java25UnitTests).find(_.variant == (crossValue, crossValue2))
 
   // Spark dependencies as compileOnly by default
   override def compileMvnDeps = super.compileMvnDeps() ++ Seq(
@@ -428,9 +402,6 @@ trait SparkModule extends CrossBuildModule {
   }
 
   object integrationTest extends TestBaseModule {
-    // Only the unit tests run on a JVM other than Mill's (see `UnitTestJvm`).
-    override def isUnitTest = false
-
     def mvnDeps = super.mvnDeps() ++ Seq(
       // Test framework
       mvn"org.scalatest::scalatest:${Versions.scalatest}",
