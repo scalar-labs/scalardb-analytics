@@ -2,7 +2,7 @@
  * Copyright Scalar, Inc.
  * SPDX-License-Identifier: Apache-2.0
  */
-package com.scalar.db.analytics.usecase;
+package com.scalar.db.analytics.auth.authn;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -22,14 +22,6 @@ import com.scalar.db.analytics.api.auth.PasswordCredential;
 import com.scalar.db.analytics.api.error.AnalyticsErrorCode;
 import com.scalar.db.analytics.api.error.AnalyticsException;
 import com.scalar.db.analytics.auth.AuthUserRepository;
-import com.scalar.db.analytics.auth.authn.AccessTokenRepository;
-import com.scalar.db.analytics.auth.authn.AuthenticationUseCaseImpl;
-import com.scalar.db.analytics.auth.authn.BackendAuthResult;
-import com.scalar.db.analytics.auth.authn.IssuedToken;
-import com.scalar.db.analytics.auth.authn.JitProvisioningBackend;
-import com.scalar.db.analytics.auth.authn.PasswordAuthenticationBackend;
-import com.scalar.db.analytics.auth.authn.PasswordIdentity;
-import com.scalar.db.analytics.auth.authn.PasswordIdentityRepository;
 import com.scalar.db.analytics.auth.authz.BuiltInRole;
 import com.scalar.db.analytics.auth.authz.RoleAssignment;
 import com.scalar.db.analytics.auth.authz.RoleAssignmentRepository;
