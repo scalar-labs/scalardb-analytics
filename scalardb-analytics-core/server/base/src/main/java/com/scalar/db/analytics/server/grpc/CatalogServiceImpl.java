@@ -16,11 +16,8 @@ import com.scalar.db.analytics.grpc.generated.catalog.v1.FindCatalogByIdRequest;
 import com.scalar.db.analytics.grpc.generated.catalog.v1.FindCatalogByIdResponse;
 import com.scalar.db.analytics.grpc.generated.catalog.v1.FindCatalogRequest;
 import com.scalar.db.analytics.grpc.generated.catalog.v1.FindCatalogResponse;
-import com.scalar.db.analytics.grpc.generated.catalog.v1.InitializeCatalogRequest;
-import com.scalar.db.analytics.grpc.generated.catalog.v1.InitializeCatalogResponse;
 import com.scalar.db.analytics.grpc.generated.catalog.v1.ListAllCatalogsRequest;
 import com.scalar.db.analytics.grpc.generated.catalog.v1.ListAllCatalogsResponse;
-import com.scalar.db.analytics.grpc.mapper.RequestMapper;
 import com.scalar.db.analytics.grpc.mapper.catalog.CatalogMapper;
 import com.scalar.db.analytics.usecase.CatalogUseCase;
 import java.util.UUID;
@@ -75,24 +72,6 @@ public class CatalogServiceImpl extends CatalogServiceImplBase {
         .forEach(builder::addCatalogs);
 
     responseObserver.onNext(builder.build());
-    responseObserver.onCompleted();
-  }
-
-  @Override
-  public void initializeCatalog(
-      InitializeCatalogRequest request,
-      io.grpc.stub.StreamObserver<InitializeCatalogResponse> responseObserver) {
-    UUID userId = AuthenticationInterceptor.AUTHENTICATED_USER_ID.get();
-    InitializeCatalogResponse.Builder responseBuilder = InitializeCatalogResponse.newBuilder();
-
-    catalogUseCase
-        .initializeCatalog(
-            userId,
-            request.getCatalogName(),
-            RequestMapper.INSTANCE.toDomainRegisterDataSourceRequests(request))
-        .ifPresent(value -> responseBuilder.setCatalog(CatalogMapper.INSTANCE.toProto(value)));
-
-    responseObserver.onNext(responseBuilder.build());
     responseObserver.onCompleted();
   }
 
