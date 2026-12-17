@@ -113,9 +113,9 @@ public class AuthorizationServiceImpl<T extends RepositoryTransactionContext>
     RequirementEvaluation evaluation =
         new RequirementEvaluation(
             registry, grantEvaluators, userId, () -> loadAccessControlEntries(userId));
-    // The resolvers and the evaluators' handledAmong join this transaction, so that resolving all
-    // levels costs one transaction. Evaluation runs outside it, because it may call external
-    // systems.
+    // The transactions that the resolvers and the evaluators' handledAmong open join this one, as
+    // RepositoryTransactionManager#withTransaction requires, so that all levels are resolved in one
+    // transaction. Evaluation runs outside it, because it may call external systems.
     txManager.withTransaction(
         ctx -> {
           evaluation.prepare(checks);
