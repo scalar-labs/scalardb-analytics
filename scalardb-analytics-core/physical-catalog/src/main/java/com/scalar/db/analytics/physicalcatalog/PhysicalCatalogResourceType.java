@@ -4,15 +4,14 @@
  */
 package com.scalar.db.analytics.physicalcatalog;
 
-import static java.nio.charset.StandardCharsets.UTF_8;
-
+import com.scalar.db.analytics.auth.authz.ResourceCategory;
 import com.scalar.db.analytics.auth.authz.ResourceRef;
 import com.scalar.db.analytics.auth.authz.ResourceType;
 import java.util.Arrays;
 import java.util.Optional;
 import java.util.UUID;
 
-/** The resource types of the physical catalog. */
+/** The resource types of the physical catalog, all in the {@code physical_catalog} category. */
 public enum PhysicalCatalogResourceType {
   CATALOG,
   DATA_SOURCE,
@@ -22,11 +21,15 @@ public enum PhysicalCatalogResourceType {
   private final ResourceType resourceType;
 
   PhysicalCatalogResourceType() {
-    UUID id = UUID.nameUUIDFromBytes(("resource_type:" + name()).getBytes(UTF_8));
-    this.resourceType = new ResourceType(id, name());
+    this.resourceType = new ResourceType(Category.VALUE, name());
   }
 
-  /** Returns the registered resource type. */
+  /** Returns the {@code physical_catalog} resource category. */
+  public static ResourceCategory category() {
+    return Category.VALUE;
+  }
+
+  /** Returns the registered resource type, such as {@code physical_catalog:TABLE}. */
   public ResourceType resourceType() {
     return resourceType;
   }
@@ -39,5 +42,10 @@ public enum PhysicalCatalogResourceType {
   /** Returns the physical catalog type of {@code resourceType}, if it is one. */
   public static Optional<PhysicalCatalogResourceType> of(ResourceType resourceType) {
     return Arrays.stream(values()).filter(t -> t.resourceType.equals(resourceType)).findFirst();
+  }
+
+  /** Holds the category apart, because an enum constructor cannot read the enum's own statics. */
+  private static final class Category {
+    static final ResourceCategory VALUE = new ResourceCategory("physical_catalog");
   }
 }

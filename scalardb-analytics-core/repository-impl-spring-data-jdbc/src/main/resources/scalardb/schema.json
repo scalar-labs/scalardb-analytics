@@ -123,27 +123,6 @@
     },
     "secondary-index": ["role_id"]
   },
-  "scalardb_analytics.authz_resource_types": {
-    "partition-key": ["id"],
-    "columns": {
-      "id": "TEXT",
-      "name": "TEXT",
-      "created_at": "TIMESTAMPTZ",
-      "updated_at": "TIMESTAMPTZ"
-    },
-    "secondary-index": ["name"]
-  },
-  "scalardb_analytics.authz_permissions": {
-    "partition-key": ["id"],
-    "columns": {
-      "id": "TEXT",
-      "name": "TEXT",
-      "resource_type_id": "TEXT",
-      "created_at": "TIMESTAMPTZ",
-      "updated_at": "TIMESTAMPTZ"
-    },
-    "secondary-index": ["name", "resource_type_id"]
-  },
   "scalardb_analytics.authz_access_control_entries": {
     "partition-key": ["grantee_id"],
     "clustering-key": ["permission_id", "resource_id", "grantee_type"],

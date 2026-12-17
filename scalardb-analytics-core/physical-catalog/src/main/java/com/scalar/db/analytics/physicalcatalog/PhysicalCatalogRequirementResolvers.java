@@ -48,6 +48,7 @@ public final class PhysicalCatalogRequirementResolvers<T extends RepositoryTrans
   private final NamespaceRepository<T> namespaceRepository;
   private final TableRepository<T> tableRepository;
   private final RepositoryTransactionManager<T> txManager;
+  private final PhysicalCatalogNameResolvers<T> names;
 
   public PhysicalCatalogRequirementResolvers(
       CatalogRepository<T> catalogRepository,
@@ -60,16 +61,58 @@ public final class PhysicalCatalogRequirementResolvers<T extends RepositoryTrans
     this.namespaceRepository = namespaceRepository;
     this.tableRepository = tableRepository;
     this.txManager = txManager;
+    this.names =
+        new PhysicalCatalogNameResolvers<>(
+            catalogRepository,
+            dataSourceRepository,
+            namespaceRepository,
+            tableRepository,
+            txManager);
   }
 
-  /** Registers the physical catalog resource types, actions, permissions, and resolvers. */
+  /**
+   * Returns a registry of the physical catalog alone, as a catalog server without other resource
+   * categories assembles it.
+   *
+   * @param <T> the type of the transaction context
+   */
+  public static <T extends RepositoryTransactionContext> AuthorizationRegistry registry(
+      CatalogRepository<T> catalogRepository,
+      DataSourceRepository<T> dataSourceRepository,
+      NamespaceRepository<T> namespaceRepository,
+      TableRepository<T> tableRepository,
+      RepositoryTransactionManager<T> txManager) {
+    return new PhysicalCatalogRequirementResolvers<>(
+            catalogRepository,
+            dataSourceRepository,
+            namespaceRepository,
+            tableRepository,
+            txManager)
+        .registerTo(AuthorizationRegistry.builder())
+        .build();
+  }
+
+  /**
+   * Registers the {@code physical_catalog} category, its resource types with their requirement and
+   * name resolvers, and its actions and permissions.
+   */
   public AuthorizationRegistry.Builder registerTo(AuthorizationRegistry.Builder builder) {
     builder
-        .resourceType(PhysicalCatalogResourceType.CATALOG.resourceType(), this::resolveCatalogs)
+        .category(PhysicalCatalogResourceType.category())
         .resourceType(
-            PhysicalCatalogResourceType.DATA_SOURCE.resourceType(), this::resolveDataSources)
-        .resourceType(PhysicalCatalogResourceType.NAMESPACE.resourceType(), this::resolveNamespaces)
-        .resourceType(PhysicalCatalogResourceType.TABLE.resourceType(), this::resolveTables);
+            PhysicalCatalogResourceType.CATALOG.resourceType(),
+            this::resolveCatalogs,
+            names::catalogs)
+        .resourceType(
+            PhysicalCatalogResourceType.DATA_SOURCE.resourceType(),
+            this::resolveDataSources,
+            names::dataSources)
+        .resourceType(
+            PhysicalCatalogResourceType.NAMESPACE.resourceType(),
+            this::resolveNamespaces,
+            names::namespaces)
+        .resourceType(
+            PhysicalCatalogResourceType.TABLE.resourceType(), this::resolveTables, names::tables);
     PhysicalCatalogActions.ALL.forEach(builder::action);
     for (PhysicalCatalogPermission permission : PhysicalCatalogPermission.values()) {
       builder.permission(permission.permission());

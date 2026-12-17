@@ -12,7 +12,7 @@ import static org.mockito.Mockito.when;
 import com.scalar.db.analytics.auth.authz.EffectivePermission;
 import com.scalar.db.analytics.auth.authz.GranteeType;
 import com.scalar.db.analytics.auth.authz.PermissionSource;
-import com.scalar.db.analytics.auth.authz.ResourceNames;
+import com.scalar.db.analytics.auth.authz.ResourcePath;
 import com.scalar.db.analytics.grpc.generated.auth.v1.GrantCatalogPermissionRequest;
 import com.scalar.db.analytics.grpc.generated.auth.v1.GrantDataSourcePermissionRequest;
 import com.scalar.db.analytics.grpc.generated.auth.v1.ListPermissionsRequest;
@@ -22,6 +22,7 @@ import com.scalar.db.analytics.grpc.generated.auth.v1.PermissionType;
 import com.scalar.db.analytics.grpc.generated.auth.v1.RevokeCatalogPermissionRequest;
 import com.scalar.db.analytics.physicalcatalog.PermissionUseCase;
 import com.scalar.db.analytics.physicalcatalog.PhysicalCatalogPermission;
+import com.scalar.db.analytics.physicalcatalog.PhysicalCatalogResourceType;
 import io.grpc.Channel;
 import io.grpc.Context;
 import io.grpc.Contexts;
@@ -126,6 +127,10 @@ class PermissionServiceImplTest {
             "prod");
   }
 
+  private static ResourcePath.Part part(PhysicalCatalogResourceType type, String name) {
+    return new ResourcePath.Part(type.resourceType(), List.of(name));
+  }
+
   @Test
   void listPermissions_shouldMapResourceNames() {
     String username = "alice";
@@ -140,14 +145,21 @@ class PermissionServiceImplTest {
                     PermissionSource.DIRECT,
                     null,
                     null,
-                    new ResourceNames("cat", "ds", List.of("db", "public"), "orders")),
+                    new ResourcePath(
+                        List.of(
+                            part(PhysicalCatalogResourceType.CATALOG, "cat"),
+                            part(PhysicalCatalogResourceType.DATA_SOURCE, "ds"),
+                            new ResourcePath.Part(
+                                PhysicalCatalogResourceType.NAMESPACE.resourceType(),
+                                List.of("db", "public")),
+                            part(PhysicalCatalogResourceType.TABLE, "orders")))),
                 new EffectivePermission(
                     PhysicalCatalogPermission.CATALOG_READ.permission(),
                     catalogId,
                     PermissionSource.DIRECT,
                     null,
                     null,
-                    new ResourceNames("cat", null, List.of(), null)),
+                    new ResourcePath(List.of(part(PhysicalCatalogResourceType.CATALOG, "cat")))),
                 new EffectivePermission(
                     PhysicalCatalogPermission.TABLE_READ.permission(),
                     UUID.randomUUID(),

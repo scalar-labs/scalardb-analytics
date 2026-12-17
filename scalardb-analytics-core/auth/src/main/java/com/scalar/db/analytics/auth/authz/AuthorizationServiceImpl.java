@@ -72,8 +72,8 @@ public class AuthorizationServiceImpl<T extends RepositoryTransactionContext>
       logger.warn(
           "Authorization denied for user {}: action {} on {} {}",
           userId,
-          action.name(),
-          resource.resourceType().name(),
+          action.qualifiedName(),
+          resource.resourceType().qualifiedName(),
           resource.resourceId());
     }
     return allowed;

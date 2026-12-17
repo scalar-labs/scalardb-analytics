@@ -12,7 +12,6 @@ import static com.scalar.db.analytics.physicalcatalog.PhysicalCatalogActions.GET
 import static com.scalar.db.analytics.physicalcatalog.PhysicalCatalogActions.GET_TABLE;
 import static com.scalar.db.analytics.physicalcatalog.PhysicalCatalogActions.MANAGE_PERMISSIONS;
 import static com.scalar.db.analytics.physicalcatalog.PhysicalCatalogActions.REGISTER_DATA_SOURCE;
-import static java.nio.charset.StandardCharsets.UTF_8;
 
 import com.scalar.db.analytics.auth.authz.Action;
 import com.scalar.db.analytics.auth.authz.Permission;
@@ -26,28 +25,43 @@ import java.util.UUID;
  * granted on. A permission on a resource also allows actions on the resources below it, through the
  * requirements that {@link PhysicalCatalogRequirementResolvers} resolves.
  *
- * <p>Each permission has a stable, deterministic UUID derived from its name, which access control
- * entries refer to.
+ * <p>Each permission has an explicit UUID, which access control entries refer to. Its qualified
+ * name is {@code physical_catalog:} followed by the constant's name, such as {@code
+ * physical_catalog:TABLE_READ}.
  */
 public enum PhysicalCatalogPermission {
-  CATALOG_READ(PhysicalCatalogResourceType.CATALOG, GET_CATALOG),
-  CATALOG_WRITE(PhysicalCatalogResourceType.CATALOG, REGISTER_DATA_SOURCE),
+  CATALOG_READ(
+      "874156db-0664-47c6-83b0-033e3ec3d42c", PhysicalCatalogResourceType.CATALOG, GET_CATALOG),
+  CATALOG_WRITE(
+      "12b63896-df44-421a-9ff2-3270c906285c",
+      PhysicalCatalogResourceType.CATALOG,
+      REGISTER_DATA_SOURCE),
   CATALOG_ADMIN(
+      "f797f994-184b-45d4-b551-d62704384872",
       PhysicalCatalogResourceType.CATALOG,
       GET_CATALOG,
       DELETE_CATALOG,
       REGISTER_DATA_SOURCE,
       MANAGE_PERMISSIONS),
-  DATA_SOURCE_READ(PhysicalCatalogResourceType.DATA_SOURCE, GET_DATA_SOURCE),
-  DATA_SOURCE_ADMIN(PhysicalCatalogResourceType.DATA_SOURCE, GET_DATA_SOURCE, DELETE_DATA_SOURCE),
-  NAMESPACE_READ(PhysicalCatalogResourceType.NAMESPACE, GET_NAMESPACE),
-  TABLE_READ(PhysicalCatalogResourceType.TABLE, GET_TABLE);
+  DATA_SOURCE_READ(
+      "9b979df5-2424-483f-9500-8451878564fd",
+      PhysicalCatalogResourceType.DATA_SOURCE,
+      GET_DATA_SOURCE),
+  DATA_SOURCE_ADMIN(
+      "c945a3bd-3701-48ee-b07d-83aed6917e34",
+      PhysicalCatalogResourceType.DATA_SOURCE,
+      GET_DATA_SOURCE,
+      DELETE_DATA_SOURCE),
+  NAMESPACE_READ(
+      "c6636515-9ece-449a-9729-0a4c6e3dfa04", PhysicalCatalogResourceType.NAMESPACE, GET_NAMESPACE),
+  TABLE_READ("1a2f72b2-4cb0-43eb-aa6e-975e7232bf29", PhysicalCatalogResourceType.TABLE, GET_TABLE);
 
   private final Permission permission;
 
-  PhysicalCatalogPermission(PhysicalCatalogResourceType resourceType, Action... actions) {
-    UUID id = UUID.nameUUIDFromBytes(("permission:" + name()).getBytes(UTF_8));
-    this.permission = new Permission(id, name(), resourceType.resourceType(), Set.of(actions));
+  PhysicalCatalogPermission(
+      String id, PhysicalCatalogResourceType resourceType, Action... actions) {
+    this.permission =
+        new Permission(UUID.fromString(id), name(), resourceType.resourceType(), Set.of(actions));
   }
 
   /** Returns the registered permission. */

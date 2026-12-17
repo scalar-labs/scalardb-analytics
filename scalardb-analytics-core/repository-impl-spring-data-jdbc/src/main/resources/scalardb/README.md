@@ -36,8 +36,6 @@ Top-level entities that span multiple domains have no prefix.
 - `auth_internal_credentials` - Internal user credentials
 - `authz_roles` - Role definitions
 - `authz_role_assignments` - User-role assignments
-- `authz_resource_types` - Resource type definitions
-- `authz_permissions` - Permission definitions
 - `authz_access_control_entries` - Access control entries
 
 ## Why a Single Namespace?

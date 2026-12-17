@@ -24,10 +24,18 @@ import com.scalar.db.analytics.physicalcatalog.TableUseCaseImpl;
 import com.scalar.db.analytics.repository.impl.spring.transaction.SpringDataJdbcTransactionContext;
 import com.scalar.db.analytics.repository.transaction.RepositoryTransactionManager;
 import com.scalar.db.analytics.schema.SchemaResolver;
+import com.scalar.db.analytics.server.config.auth.AuthorizationRegistryConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
 
+/**
+ * The use cases of the physical catalog. It imports the authorization registry, because the access
+ * control entry repository the use cases depend on reads permissions from it, so that an
+ * environment that embeds the catalog by importing this configuration has the registry as well.
+ */
 @Configuration
+@Import(AuthorizationRegistryConfiguration.class)
 public class UseCaseConfiguration {
 
   @Bean

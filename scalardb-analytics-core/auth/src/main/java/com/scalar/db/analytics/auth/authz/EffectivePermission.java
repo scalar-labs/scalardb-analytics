@@ -16,7 +16,7 @@ import org.jspecify.annotations.Nullable;
  * @param source whether the permission is direct or via a role
  * @param viaRoleId the role ID if source is VIA_ROLE, null otherwise
  * @param viaRoleName the role name if source is VIA_ROLE, null otherwise
- * @param resourceNames the names that identify the resource, or null if they were not resolved
+ * @param resourcePath the names that identify the resource, or null if they were not resolved
  */
 public record EffectivePermission(
     Permission permission,
@@ -24,7 +24,7 @@ public record EffectivePermission(
     PermissionSource source,
     @Nullable UUID viaRoleId,
     @Nullable String viaRoleName,
-    @Nullable ResourceNames resourceNames) {
+    @Nullable ResourcePath resourcePath) {
 
   /** Creates an effective permission whose resource names are not resolved. */
   public EffectivePermission(
@@ -36,8 +36,8 @@ public record EffectivePermission(
     this(permission, resourceId, source, viaRoleId, viaRoleName, null);
   }
 
-  /** Returns a copy of this permission with the given resource names. */
-  public EffectivePermission withResourceNames(@Nullable ResourceNames names) {
-    return new EffectivePermission(permission, resourceId, source, viaRoleId, viaRoleName, names);
+  /** Returns a copy of this permission with the given resource path. */
+  public EffectivePermission withResourcePath(@Nullable ResourcePath path) {
+    return new EffectivePermission(permission, resourceId, source, viaRoleId, viaRoleName, path);
   }
 }

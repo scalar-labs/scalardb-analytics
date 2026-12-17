@@ -7,16 +7,20 @@ package com.scalar.db.analytics.auth.authz;
 /**
  * An operation that a principal performs on a resource of one type, such as reading a table.
  * Callers ask whether a principal may perform an action; the {@link RequirementResolver} of the
- * resource type decides what that requires.
+ * resource type decides what that requires. An action is identified by its qualified name, such as
+ * {@code physical_catalog:GetTable}.
  *
- * @param name the name of the action, unique among the actions of its resource type
+ * @param name the name of the action within the category of its resource type
  * @param resourceType the type of the resources the action applies to
  */
 public record Action(String name, ResourceType resourceType) {
   public Action {
-    if (name.isBlank()) {
-      throw new IllegalArgumentException("An action name must not be blank");
-    }
+    LocalNames.check("action", name);
+  }
+
+  /** Returns the name qualified by the category, such as {@code physical_catalog:GetTable}. */
+  public String qualifiedName() {
+    return resourceType.category().qualify(name);
   }
 
   /**
@@ -29,11 +33,9 @@ public record Action(String name, ResourceType resourceType) {
     if (!resourceType.equals(resource.resourceType())) {
       throw new IllegalArgumentException(
           "Action "
-              + name
-              + " of resource type "
-              + resourceType.name()
+              + qualifiedName()
               + " does not apply to a resource of type "
-              + resource.resourceType().name());
+              + resource.resourceType().qualifiedName());
     }
   }
 }

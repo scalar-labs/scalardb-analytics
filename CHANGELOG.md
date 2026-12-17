@@ -15,6 +15,7 @@ changes released from here, starting with the entries below.
 
 ### Enhancements
 
+- [BREAKING] Authorization can now be extended by registration: a product that embeds the catalog can register its own resource types, actions, and permissions, and authorize them with the same grants and roles as the catalog's. Permissions are now named after their resource category, such as `physical_catalog:TABLE_READ`, and have new IDs, so grants made with earlier versions are not carried over: upgrade from an empty catalog database, because a grant stored by an earlier version fails with `DB-ANALYTICS-30100`. The `permission` metadata of `DB-ANALYTICS-10107` and `DB-ANALYTICS-10204` carries the qualified name (#146)
 - Added Spark 4.1 and Spark 4.0 support. The Spark connector is published for Spark 4.1.4 and 4.0.5 with Scala 2.13, as `scalardb-analytics-spark-all-4.1_2.13` and `scalardb-analytics-spark-all-4.0_2.13`. Spark 4 is not published for Scala 2.12, so there are no Scala 2.12 artifacts for these versions. On Spark 4, the connector uses the Databricks JDBC dialect built into Spark (#85)
 - Added `configSources` to `ScalarDbAnalyticsClient.Builder` in the Java SDK, so that an application can read the authentication credential from the same environment variables and `client.properties` keys as the CLI (#78)
 

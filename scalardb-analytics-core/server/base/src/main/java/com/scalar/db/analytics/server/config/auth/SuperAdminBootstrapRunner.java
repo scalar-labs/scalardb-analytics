@@ -16,7 +16,6 @@ import com.scalar.db.analytics.auth.authz.BuiltInRole;
 import com.scalar.db.analytics.auth.authz.RoleAssignment;
 import com.scalar.db.analytics.auth.authz.RoleAssignmentRepository;
 import com.scalar.db.analytics.auth.authz.RoleRepository;
-import com.scalar.db.analytics.repository.impl.spring.repository.authz.AuthzMasterDataSeeder;
 import com.scalar.db.analytics.repository.impl.spring.transaction.SpringDataJdbcTransactionContext;
 import com.scalar.db.analytics.repository.transaction.RepositoryTransactionManager;
 import java.util.List;
@@ -39,7 +38,6 @@ public class SuperAdminBootstrapRunner implements ApplicationRunner {
 
   private static final Logger logger = LoggerFactory.getLogger(SuperAdminBootstrapRunner.class);
 
-  private final AuthzMasterDataSeeder masterDataSeeder;
   private final RoleRepository<SpringDataJdbcTransactionContext> roleRepository;
   private final RoleAssignmentRepository<SpringDataJdbcTransactionContext> roleAssignmentRepository;
   private final AuthUserRepository<SpringDataJdbcTransactionContext> authUserRepository;
@@ -52,7 +50,6 @@ public class SuperAdminBootstrapRunner implements ApplicationRunner {
   private final Optional<PasswordHasher> passwordHasher;
 
   public SuperAdminBootstrapRunner(
-      AuthzMasterDataSeeder masterDataSeeder,
       RoleRepository<SpringDataJdbcTransactionContext> roleRepository,
       RoleAssignmentRepository<SpringDataJdbcTransactionContext> roleAssignmentRepository,
       AuthUserRepository<SpringDataJdbcTransactionContext> authUserRepository,
@@ -62,7 +59,6 @@ public class SuperAdminBootstrapRunner implements ApplicationRunner {
       RepositoryTransactionManager<SpringDataJdbcTransactionContext> txManager,
       AuthServerProperties properties,
       Optional<PasswordHasher> passwordHasher) {
-    this.masterDataSeeder = masterDataSeeder;
     this.roleRepository = roleRepository;
     this.roleAssignmentRepository = roleAssignmentRepository;
     this.authUserRepository = authUserRepository;
@@ -76,8 +72,6 @@ public class SuperAdminBootstrapRunner implements ApplicationRunner {
   @Override
   public void run(ApplicationArguments args) throws Exception {
     logger.info("Starting authorization bootstrap");
-    masterDataSeeder.seedResourceTypes();
-    masterDataSeeder.seedPermissions();
     seedSuperadminRole();
     assignInitialAdmin();
     logger.info("Authorization bootstrap completed");

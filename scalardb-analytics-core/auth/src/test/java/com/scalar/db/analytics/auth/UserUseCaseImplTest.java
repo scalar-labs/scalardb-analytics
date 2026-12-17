@@ -31,6 +31,7 @@ import com.scalar.db.analytics.auth.authz.AccessControlEntryRepository;
 import com.scalar.db.analytics.auth.authz.AuthorizationService;
 import com.scalar.db.analytics.auth.authz.GranteeType;
 import com.scalar.db.analytics.auth.authz.Permission;
+import com.scalar.db.analytics.auth.authz.ResourceCategory;
 import com.scalar.db.analytics.auth.authz.ResourceType;
 import com.scalar.db.analytics.auth.authz.Role;
 import com.scalar.db.analytics.auth.authz.RoleAssignment;
@@ -58,8 +59,8 @@ class UserUseCaseImplTest {
   private static final Permission TEST_PERMISSION =
       new Permission(
           UUID.randomUUID(),
-          "test:READ",
-          new ResourceType(UUID.randomUUID(), "test:RESOURCE"),
+          "READ",
+          new ResourceType(new ResourceCategory("test"), "RESOURCE"),
           Set.of());
 
   private static final UUID USER_ID = UUID.randomUUID();

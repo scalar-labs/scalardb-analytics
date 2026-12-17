@@ -19,9 +19,13 @@ import org.jspecify.annotations.Nullable;
  * their own and read access to each of their documents.
  */
 final class TestAuthorizationModel {
-  static final ResourceType FOLDER = new ResourceType(UUID.randomUUID(), "test:FOLDER");
-  static final ResourceType DOCUMENT = new ResourceType(UUID.randomUUID(), "test:DOCUMENT");
-  static final ResourceType BUNDLE = new ResourceType(UUID.randomUUID(), "test:BUNDLE");
+  static final ResourceCategory CATEGORY = new ResourceCategory("test");
+  static final ResourceType FOLDER = new ResourceType(CATEGORY, "FOLDER");
+  static final ResourceType DOCUMENT = new ResourceType(CATEGORY, "DOCUMENT");
+  static final ResourceType BUNDLE = new ResourceType(CATEGORY, "BUNDLE");
+
+  /** A name resolver that finds no resource. */
+  static final ResourceNameResolver NO_NAMES = ids -> Map.of();
 
   static final Action READ_FOLDER = new Action("ReadFolder", FOLDER);
   static final Action DELETE_FOLDER = new Action("DeleteFolder", FOLDER);
@@ -29,14 +33,13 @@ final class TestAuthorizationModel {
   static final Action READ_BUNDLE = new Action("ReadBundle", BUNDLE);
 
   static final Permission FOLDER_READ =
-      new Permission(UUID.randomUUID(), "test:FOLDER_READ", FOLDER, Set.of(READ_FOLDER));
+      new Permission(UUID.randomUUID(), "FOLDER_READ", FOLDER, Set.of(READ_FOLDER));
   static final Permission FOLDER_ADMIN =
-      new Permission(
-          UUID.randomUUID(), "test:FOLDER_ADMIN", FOLDER, Set.of(READ_FOLDER, DELETE_FOLDER));
+      new Permission(UUID.randomUUID(), "FOLDER_ADMIN", FOLDER, Set.of(READ_FOLDER, DELETE_FOLDER));
   static final Permission DOCUMENT_READ =
-      new Permission(UUID.randomUUID(), "test:DOCUMENT_READ", DOCUMENT, Set.of(READ_DOCUMENT));
+      new Permission(UUID.randomUUID(), "DOCUMENT_READ", DOCUMENT, Set.of(READ_DOCUMENT));
   static final Permission BUNDLE_READ =
-      new Permission(UUID.randomUUID(), "test:BUNDLE_READ", BUNDLE, Set.of(READ_BUNDLE));
+      new Permission(UUID.randomUUID(), "BUNDLE_READ", BUNDLE, Set.of(READ_BUNDLE));
 
   /** One call of a resolver. */
   record ResolverCall(Action action, Set<ResourceRef> resources) {}
@@ -82,7 +85,11 @@ final class TestAuthorizationModel {
 
   AuthorizationRegistry.Builder registryBuilder() {
     return AuthorizationRegistry.builder()
-        .resourceType(FOLDER, recording(id -> folders.contains(id) ? Requirement.granted() : null))
+        .category(CATEGORY)
+        .resourceType(
+            FOLDER,
+            recording(id -> folders.contains(id) ? Requirement.granted() : null),
+            this::folderPaths)
         .resourceType(
             DOCUMENT,
             recording(
@@ -91,7 +98,8 @@ final class TestAuthorizationModel {
                   return folderId == null
                       ? null
                       : Requirement.grantedOrCan(folder(folderId), READ_FOLDER);
-                }))
+                }),
+            this::documentPaths)
         .resourceType(
             BUNDLE,
             recording(
@@ -104,7 +112,8 @@ final class TestAuthorizationModel {
                   parts.add(Requirement.granted());
                   documents.forEach(d -> parts.add(Requirement.can(document(d), READ_DOCUMENT)));
                   return new Requirement.AllOf(parts);
-                }))
+                }),
+            NO_NAMES)
         .action(READ_FOLDER)
         .action(DELETE_FOLDER)
         .action(READ_DOCUMENT)
@@ -113,6 +122,36 @@ final class TestAuthorizationModel {
         .permission(FOLDER_ADMIN)
         .permission(DOCUMENT_READ)
         .permission(BUNDLE_READ);
+  }
+
+  /** The path of a folder is its own name, {@code folder-<id>}. */
+  private Map<UUID, ResourcePath> folderPaths(Set<UUID> ids) {
+    Map<UUID, ResourcePath> result = new HashMap<>();
+    for (UUID id : ids) {
+      if (folders.contains(id)) {
+        result.put(id, new ResourcePath(List.of(part(FOLDER, "folder-" + id))));
+      }
+    }
+    return result;
+  }
+
+  /** The path of a document is its folder's path followed by {@code document-<id>}. */
+  private Map<UUID, ResourcePath> documentPaths(Set<UUID> ids) {
+    Map<UUID, ResourcePath> result = new HashMap<>();
+    for (UUID id : ids) {
+      UUID folderId = documentFolders.get(id);
+      if (folderId != null) {
+        result.put(
+            id,
+            new ResourcePath(
+                List.of(part(FOLDER, "folder-" + folderId), part(DOCUMENT, "document-" + id))));
+      }
+    }
+    return result;
+  }
+
+  private static ResourcePath.Part part(ResourceType type, String name) {
+    return new ResourcePath.Part(type, List.of(name));
   }
 
   AuthorizationRegistry registry() {
