@@ -82,7 +82,7 @@ A patch release is also needed when only the Enterprise repository has fixes: it
 3. Add the `## [vX.Y.Z] - YYYY-MM-DD` section and its compare link to `CHANGELOG.md` on that branch.
 4. Merge `build: release X.Y.Z`, setting `VERSION` and the ScalarDB dependency to `X.Y.Z`.
 5. Create and push the annotated tag `vX.Y.Z`.
-6. **Restore the `latest` tag of both images** when `X.Y` is not the newest line. `release.yaml` runs `make release` in `docker/cli` and `docker/server`, which pushes `latest` for every tag, so a patch for an older line moves `latest` of both images back to that line. After `release.yaml` succeeds, point them at the newest release again (the image tag has no `v` prefix, for example `3.21.0`):
+6. **Restore the `latest` tag of both images** when `X.Y` is not the newest line. `release.yaml` runs `make release` in `docker/cli` and `docker/server`, which pushes `latest` for every tag, so a patch for an older line moves `latest` of both images back to that line until #154 is fixed. After `release.yaml` succeeds, point them at the newest release again (the image tag has no `v` prefix, for example `3.21.0`):
    ```bash
    for image in scalardb-analytics-cli scalardb-analytics-server; do
      docker buildx imagetools create \
