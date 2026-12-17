@@ -202,6 +202,16 @@ class AuthorizationServiceImplTest {
     }
 
     @Test
+    void withResourceOfAnotherType_shouldThrowWithoutResolving() {
+      UUID folderId = model.addFolder();
+      store.grantToUser(USER_ID, folderId, FOLDER_READ);
+
+      assertThatThrownBy(() -> service().authorize(USER_ID, READ_FOLDER, document(folderId)))
+          .isInstanceOf(IllegalArgumentException.class);
+      assertThat(model.calls()).isEmpty();
+    }
+
+    @Test
     void withRepositoryFailure_shouldPropagate() {
       UUID folderId = model.addFolder();
       store.failOnGrantLookup =
@@ -293,6 +303,20 @@ class AuthorizationServiceImplTest {
                       document(documents.get(1)),
                       document(documents.get(2)))),
               new ResolverCall(READ_FOLDER, Set.of(folder(folderId))));
+    }
+
+    @Test
+    void withResourceOfAnotherType_shouldThrowWithoutResolving() {
+      UUID folderId = model.addFolder();
+      store.grantToUser(USER_ID, folderId, FOLDER_READ);
+
+      assertThatThrownBy(
+              () ->
+                  service()
+                      .filterAuthorized(
+                          USER_ID, READ_FOLDER, List.of(folderId), id -> document(id)))
+          .isInstanceOf(IllegalArgumentException.class);
+      assertThat(model.calls()).isEmpty();
     }
 
     @Test

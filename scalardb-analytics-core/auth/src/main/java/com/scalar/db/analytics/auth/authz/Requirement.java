@@ -35,15 +35,7 @@ public sealed interface Requirement
    */
   record Can(ResourceRef resource, Action action) implements Requirement {
     public Can {
-      if (!action.resourceType().equals(resource.resourceType())) {
-        throw new IllegalArgumentException(
-            "Action "
-                + action.name()
-                + " of resource type "
-                + action.resourceType().name()
-                + " does not apply to a resource of type "
-                + resource.resourceType().name());
-      }
+      action.requireAppliesTo(resource);
     }
   }
 

@@ -18,4 +18,22 @@ public record Action(String name, ResourceType resourceType) {
       throw new IllegalArgumentException("An action name must not be blank");
     }
   }
+
+  /**
+   * Throws if this action does not apply to the resource, because the resource is of another type.
+   *
+   * @param resource the resource the action is asked for
+   * @throws IllegalArgumentException if the resource is not of this action's resource type
+   */
+  public void requireAppliesTo(ResourceRef resource) {
+    if (!resourceType.equals(resource.resourceType())) {
+      throw new IllegalArgumentException(
+          "Action "
+              + name
+              + " of resource type "
+              + resourceType.name()
+              + " does not apply to a resource of type "
+              + resource.resourceType().name());
+    }
+  }
 }
