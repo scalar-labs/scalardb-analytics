@@ -33,8 +33,12 @@ import java.util.stream.Collectors;
  * <p>An instance serves one authorization check or list filter.
  */
 final class RequirementEvaluation {
-  /** An action on a resource. */
-  record Node(ResourceRef resource, Action action) {}
+  /** An action on a resource of the action's type. */
+  record Node(ResourceRef resource, Action action) {
+    Node {
+      action.requireAppliesTo(resource);
+    }
+  }
 
   private static final Requirement DENIED = new Requirement.AnyOf(List.of());
 
