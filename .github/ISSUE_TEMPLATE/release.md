@@ -41,6 +41,8 @@ Version locations referenced below:
 - [ ] `Next release` milestone renamed to `vX.Y.0` and closed, with its open Issues moved to a new `Next release` (`docs/issue-workflow.md#at-each-release`)
 - [ ] `main` returned to `X.(Y+1).0-SNAPSHOT` in `VERSION` and the ScalarDB dependency — nothing is published to the SNAPSHOT repository while `main` carries the released version
 - [ ] SNAPSHOT publish confirmed on the next `main` push — the job is **skipped without failing** while the version has no `-SNAPSHOT` suffix
+- [ ] Dependabot `docker` block for `release/X.Y` added to `.github/dependabot.yml` on `main` (copy of the `main` block with `target-branch: "release/X.Y"` and the group renamed to `container images on branch X.Y`)
+- [ ] The line that drops out of support (the fourth before `X.Y`): Dependabot block removed and its `release/` branch deleted
 - [ ] Enterprise release notified that `vX.Y.0` is out
 
 ### Verification
@@ -57,6 +59,7 @@ Version locations referenced below:
 - [ ] `build: release X.Y.Z` merged into `release/X.Y`, setting `VERSION` and the ScalarDB dependency to `X.Y.Z`
 - [ ] Annotated tag `vX.Y.Z` created on that commit and pushed
 - [ ] `release.yaml` succeeded for all jobs
+- [ ] If `X.Y` is not the newest line, the `latest` tag of `scalardb-analytics-cli` and `scalardb-analytics-server` points at the newest release again (until #154 is fixed)
 - [ ] Enterprise release notified that `vX.Y.Z` is out
 - [ ] Changelog entries for the fixes are also reflected on `main` if the fixes were backported from it
 
