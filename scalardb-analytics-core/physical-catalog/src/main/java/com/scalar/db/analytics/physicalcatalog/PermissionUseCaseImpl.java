@@ -673,7 +673,6 @@ public class PermissionUseCaseImpl<T extends RepositoryTransactionContext>
     };
   }
 
-  /** Returns the data source of an existing namespace, whose absence is an integrity problem. */
   private static PhysicalCatalogResourceType physicalResourceType(Permission permission) {
     return PhysicalCatalogResourceType.of(permission.resourceType())
         .orElseThrow(
@@ -682,6 +681,7 @@ public class PermissionUseCaseImpl<T extends RepositoryTransactionContext>
                     "Not a physical catalog permission: " + permission.name()));
   }
 
+  /** Returns the data source of an existing namespace, whose absence is an integrity problem. */
   private DataSource findParentDataSource(T ctx, Namespace namespace) {
     return dataSourceRepository
         .findById(ctx, namespace.getDataSourceId())
