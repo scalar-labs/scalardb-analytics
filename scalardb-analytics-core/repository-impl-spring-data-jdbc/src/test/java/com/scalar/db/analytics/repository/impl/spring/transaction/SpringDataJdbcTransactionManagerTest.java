@@ -7,6 +7,7 @@ package com.scalar.db.analytics.repository.impl.spring.transaction;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -24,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.SimpleTransactionStatus;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -47,6 +49,19 @@ class SpringDataJdbcTransactionManagerTest {
 
     assertThat(result).isEqualTo("result");
     verify(platformTransactionManager).commit(any());
+  }
+
+  @Test
+  void withTransaction_shouldAskToJoinAnOuterTransaction() {
+    transactionManager.withTransaction(ctx -> "result");
+
+    verify(platformTransactionManager)
+        .getTransaction(
+            argThat(
+                definition ->
+                    definition != null
+                        && definition.getPropagationBehavior()
+                            == TransactionDefinition.PROPAGATION_REQUIRED));
   }
 
   @Test

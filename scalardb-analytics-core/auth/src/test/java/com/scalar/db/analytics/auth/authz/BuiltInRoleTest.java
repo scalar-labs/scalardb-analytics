@@ -26,14 +26,4 @@ class BuiltInRoleTest {
     assertThat(role.name()).isEqualTo("SUPERADMIN");
     assertThat(role.builtIn()).isTrue();
   }
-
-  @Test
-  void superadminIdShouldNotCollideWithPermissionOrResourceTypeIds() {
-    for (Permission permission : Permission.values()) {
-      assertThat(BuiltInRole.SUPERADMIN_ID).isNotEqualTo(permission.id());
-    }
-    for (ResourceType resourceType : ResourceType.values()) {
-      assertThat(BuiltInRole.SUPERADMIN_ID).isNotEqualTo(resourceType.id());
-    }
-  }
 }

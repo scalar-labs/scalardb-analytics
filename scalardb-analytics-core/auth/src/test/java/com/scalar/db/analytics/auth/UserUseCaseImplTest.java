@@ -31,6 +31,7 @@ import com.scalar.db.analytics.auth.authz.AccessControlEntryRepository;
 import com.scalar.db.analytics.auth.authz.AuthorizationService;
 import com.scalar.db.analytics.auth.authz.GranteeType;
 import com.scalar.db.analytics.auth.authz.Permission;
+import com.scalar.db.analytics.auth.authz.ResourceType;
 import com.scalar.db.analytics.auth.authz.Role;
 import com.scalar.db.analytics.auth.authz.RoleAssignment;
 import com.scalar.db.analytics.auth.authz.RoleAssignmentRepository;
@@ -41,6 +42,7 @@ import com.scalar.db.analytics.repository.transaction.RepositoryTransactionManag
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -53,6 +55,12 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class UserUseCaseImplTest {
+  private static final Permission TEST_PERMISSION =
+      new Permission(
+          UUID.randomUUID(),
+          "test:READ",
+          new ResourceType(UUID.randomUUID(), "test:RESOURCE"),
+          Set.of());
 
   private static final UUID USER_ID = UUID.randomUUID();
 
@@ -381,8 +389,7 @@ class UserUseCaseImplTest {
     AuthUser alice = new AuthUser(aliceUserId, "alice");
     UUID resourceId = UUID.randomUUID();
     AccessControlEntry directAce =
-        AccessControlEntry.create(
-            GranteeType.USER, aliceUserId, resourceId, Permission.CATALOG_READ);
+        AccessControlEntry.create(GranteeType.USER, aliceUserId, resourceId, TEST_PERMISSION);
 
     when(authUserRepository.findByUsername(txContext, "alice")).thenReturn(Optional.of(alice));
     when(passwordIdentityRepository.findByUserId(txContext, aliceUserId)).thenReturn(List.of());
@@ -442,7 +449,7 @@ class UserUseCaseImplTest {
     RoleAssignment assignment = new RoleAssignment(aliceUserId, UUID.randomUUID());
     AccessControlEntry directAce =
         AccessControlEntry.create(
-            GranteeType.USER, aliceUserId, UUID.randomUUID(), Permission.CATALOG_READ);
+            GranteeType.USER, aliceUserId, UUID.randomUUID(), TEST_PERMISSION);
 
     when(authUserRepository.findByUsername(txContext, "alice")).thenReturn(Optional.of(alice));
     when(passwordIdentityRepository.findByUserId(txContext, aliceUserId))

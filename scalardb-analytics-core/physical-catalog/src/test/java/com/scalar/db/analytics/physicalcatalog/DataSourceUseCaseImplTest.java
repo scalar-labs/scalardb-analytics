@@ -4,6 +4,9 @@
  */
 package com.scalar.db.analytics.physicalcatalog;
 
+import static com.scalar.db.analytics.physicalcatalog.PhysicalCatalogActions.DELETE_DATA_SOURCE;
+import static com.scalar.db.analytics.physicalcatalog.PhysicalCatalogActions.GET_DATA_SOURCE;
+import static com.scalar.db.analytics.physicalcatalog.PhysicalCatalogActions.REGISTER_DATA_SOURCE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -99,7 +102,7 @@ class DataSourceUseCaseImplTest {
 
     // Default: authorize returns true (happy path)
     org.mockito.Mockito.lenient()
-        .when(authorizationService.authorize(any(), any()))
+        .when(authorizationService.authorize(any(), any(), any()))
         .thenReturn(true);
     org.mockito.Mockito.lenient()
         .when(authorizationService.authorizeSuperAdmin(any()))
@@ -115,14 +118,16 @@ class DataSourceUseCaseImplTest {
         dataSourceUseCase.findDataSource(USER_ID, CATALOG_NAME, DATA_SOURCE_NAME);
 
     assertThat(result).isPresent().contains(testDataSource);
-    verify(authorizationService).authorize(eq(USER_ID), any());
+    verify(authorizationService)
+        .authorize(
+            USER_ID, GET_DATA_SOURCE, PhysicalCatalogResourceType.DATA_SOURCE.ref(DATA_SOURCE_ID));
   }
 
   @Test
   void findDataSource_whenAccessDenied_shouldThrowException() throws Throwable {
     when(dataSourceQueryService.findByName(any(), eq(CATALOG_NAME), eq(DATA_SOURCE_NAME)))
         .thenReturn(Optional.of(testDataSource));
-    when(authorizationService.authorize(eq(USER_ID), any())).thenReturn(false);
+    when(authorizationService.authorize(eq(USER_ID), any(), any())).thenReturn(false);
 
     assertThatThrownBy(
             () -> dataSourceUseCase.findDataSource(USER_ID, CATALOG_NAME, DATA_SOURCE_NAME))
@@ -134,7 +139,8 @@ class DataSourceUseCaseImplTest {
     DataSource ds2 = new DataSource(UUID.randomUUID(), CATALOG_ID, "ds2", testProvider);
     when(dataSourceQueryService.listByCatalogName(any(), eq(CATALOG_NAME)))
         .thenReturn(List.of(testDataSource, ds2));
-    when(authorizationService.filterAuthorized(eq(USER_ID), any(), any())).thenReturn(List.of(ds2));
+    when(authorizationService.filterAuthorized(eq(USER_ID), eq(GET_DATA_SOURCE), any(), any()))
+        .thenReturn(List.of(ds2));
 
     List<DataSource> result = dataSourceUseCase.listDataSources(USER_ID, CATALOG_NAME);
 
@@ -160,7 +166,11 @@ class DataSourceUseCaseImplTest {
         dataSourceUseCase.deleteDataSource(USER_ID, CATALOG_NAME, DATA_SOURCE_NAME, false);
 
     assertThat(result).isTrue();
-    verify(authorizationService).authorize(eq(USER_ID), any());
+    verify(authorizationService)
+        .authorize(
+            USER_ID,
+            DELETE_DATA_SOURCE,
+            PhysicalCatalogResourceType.DATA_SOURCE.ref(DATA_SOURCE_ID));
     verify(aceRepository).deleteByResourceId(transactionContext, DATA_SOURCE_ID);
     verify(dataSourceRepository).deleteById(transactionContext, DATA_SOURCE_ID);
   }
@@ -182,7 +192,11 @@ class DataSourceUseCaseImplTest {
         dataSourceUseCase.deleteDataSource(USER_ID, CATALOG_NAME, DATA_SOURCE_NAME, true);
 
     assertThat(result).isTrue();
-    verify(authorizationService).authorize(eq(USER_ID), any());
+    verify(authorizationService)
+        .authorize(
+            USER_ID,
+            DELETE_DATA_SOURCE,
+            PhysicalCatalogResourceType.DATA_SOURCE.ref(DATA_SOURCE_ID));
     verify(dataSourceRepository).deleteById(transactionContext, DATA_SOURCE_ID);
   }
 
@@ -266,7 +280,11 @@ class DataSourceUseCaseImplTest {
     boolean result = dataSourceUseCase.deleteDataSourceById(USER_ID, DATA_SOURCE_ID, false);
 
     assertThat(result).isTrue();
-    verify(authorizationService).authorize(eq(USER_ID), any());
+    verify(authorizationService)
+        .authorize(
+            USER_ID,
+            DELETE_DATA_SOURCE,
+            PhysicalCatalogResourceType.DATA_SOURCE.ref(DATA_SOURCE_ID));
     verify(aceRepository).deleteByResourceId(transactionContext, DATA_SOURCE_ID);
     verify(dataSourceRepository).deleteById(transactionContext, DATA_SOURCE_ID);
   }
@@ -321,7 +339,7 @@ class DataSourceUseCaseImplTest {
             });
     when(dataSourceQueryService.findByName(transactionContext, CATALOG_NAME, DATA_SOURCE_NAME))
         .thenReturn(Optional.of(testDataSource));
-    when(authorizationService.authorize(eq(USER_ID), any())).thenReturn(false);
+    when(authorizationService.authorize(eq(USER_ID), any(), any())).thenReturn(false);
 
     assertThatThrownBy(
             () ->
@@ -354,6 +372,35 @@ class DataSourceUseCaseImplTest {
               assertThat(e.getErrorCode()).isEqualTo(AnalyticsErrorCode.CATALOG_NOT_FOUND);
               assertThat(e.getMetadata()).isEqualTo(Map.of("catalog_name", CATALOG_NAME));
             });
+    verify(dataSourceRepository, never()).create(any(), any());
+  }
+
+  @Test
+  void register_whenRegisterDataSourceIsDeniedOnTheCatalog_shouldThrowAccessDenied()
+      throws Throwable {
+    when(transactionManager.withTransaction(any()))
+        .thenAnswer(
+            invocation -> {
+              ThrowableFunction<RepositoryTransactionContext, DataSource, Exception> function =
+                  invocation.getArgument(0);
+              return function.apply(transactionContext);
+            });
+    when(catalogRepository.findByName(transactionContext, CATALOG_NAME))
+        .thenReturn(Optional.of(Catalog.of(CATALOG_ID, CATALOG_NAME)));
+    when(authorizationService.authorize(
+            USER_ID, REGISTER_DATA_SOURCE, PhysicalCatalogResourceType.CATALOG.ref(CATALOG_ID)))
+        .thenReturn(false);
+    RegisterDataSourceRequest request =
+        new RegisterDataSourceRequest(
+            CATALOG_NAME,
+            DATA_SOURCE_NAME,
+            DynamoDbProvider.builder().region("us-east-1").build(),
+            DataSourceSchema.builder().namespaces(List.of()).build());
+
+    assertThatThrownBy(() -> dataSourceUseCase.register(USER_ID, request))
+        .isInstanceOfSatisfying(
+            AnalyticsException.class,
+            e -> assertThat(e.getErrorCode()).isEqualTo(AnalyticsErrorCode.ACCESS_DENIED));
     verify(dataSourceRepository, never()).create(any(), any());
   }
 

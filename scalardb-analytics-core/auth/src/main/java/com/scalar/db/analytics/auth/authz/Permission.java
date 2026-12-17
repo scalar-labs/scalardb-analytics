@@ -4,43 +4,46 @@
  */
 package com.scalar.db.analytics.auth.authz;
 
-import static java.nio.charset.StandardCharsets.UTF_8;
-
+import java.util.Set;
 import java.util.UUID;
 
 /**
- * Resource-type-specific permissions for access control.
+ * What an administrator grants on a resource: the permission allows a set of actions on that
+ * resource. The permissions that allow an action are the action's satisfying permissions.
  *
- * <p>Each permission encodes both a resource type and an operation level. There is no ordinal-based
- * inclusion hierarchy between permissions.
+ * <p>Whether a principal may perform an action can also depend on permissions granted on other
+ * resources, such as the parents of the resource. The {@link RequirementResolver} of the resource
+ * type expresses that; a permission lists only the actions it allows on the resource it is granted
+ * on.
  *
- * <p>Each permission has a stable, deterministic UUID derived from its name. This UUID is used as
- * the primary key in the permissions master table and referenced by access control entries.
+ * @param id the stable identifier of the permission, which access control entries refer to
+ * @param name the name of the permission, unique among registered permissions
+ * @param resourceType the type of the resources the permission can be granted on
+ * @param actions the actions the permission allows, all of {@code resourceType}
  */
-public enum Permission {
-  CATALOG_READ(ResourceType.CATALOG),
-  CATALOG_WRITE(ResourceType.CATALOG),
-  CATALOG_ADMIN(ResourceType.CATALOG),
-  DATA_SOURCE_READ(ResourceType.DATA_SOURCE),
-  DATA_SOURCE_ADMIN(ResourceType.DATA_SOURCE),
-  NAMESPACE_READ(ResourceType.NAMESPACE),
-  TABLE_READ(ResourceType.TABLE);
-
-  private final ResourceType resourceType;
-  private final UUID id;
-
-  Permission(ResourceType resourceType) {
-    this.resourceType = resourceType;
-    this.id = UUID.nameUUIDFromBytes(("permission:" + name()).getBytes(UTF_8));
+public record Permission(UUID id, String name, ResourceType resourceType, Set<Action> actions) {
+  public Permission {
+    if (name.isBlank()) {
+      throw new IllegalArgumentException("A permission name must not be blank");
+    }
+    actions = Set.copyOf(actions);
+    for (Action action : actions) {
+      if (!action.resourceType().equals(resourceType)) {
+        throw new IllegalArgumentException(
+            "Permission "
+                + name
+                + " of resource type "
+                + resourceType.name()
+                + " cannot allow action "
+                + action.name()
+                + " of resource type "
+                + action.resourceType().name());
+      }
+    }
   }
 
-  /** Returns the resource type associated with this permission. */
-  public ResourceType resourceType() {
-    return resourceType;
-  }
-
-  /** Returns the stable, deterministic UUID for this permission. */
-  public UUID id() {
-    return id;
+  /** Returns whether this permission allows the action on the resource it is granted on. */
+  public boolean allows(Action action) {
+    return actions.contains(action);
   }
 }

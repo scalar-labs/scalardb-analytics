@@ -35,6 +35,12 @@ public interface RepositoryTransactionManager<T extends RepositoryTransactionCon
    *
    * <p>If {@code f} throws, the transaction is rolled back and the exception is rethrown unchanged.
    *
+   * <p>Called while another call of this method runs on the same thread, it joins that transaction
+   * instead of starting one: {@code f} sees the changes of the outer transaction, its own changes
+   * are committed or rolled back with the outer transaction, and if {@code f} throws, the outer
+   * transaction is rolled back too. A component that a use case calls, such as authorization, can
+   * therefore open a transaction without knowing whether its caller has one.
+   *
    * @param f the function to execute that receives a transaction context
    * @param <R> the type of the return value from the function
    * @param <E> the type of the checked exception

@@ -6,6 +6,8 @@ package com.scalar.db.analytics.repository.impl.spring.repository.authz;
 
 import com.scalar.db.analytics.auth.authz.Permission;
 import com.scalar.db.analytics.auth.authz.ResourceType;
+import com.scalar.db.analytics.physicalcatalog.PhysicalCatalogPermission;
+import com.scalar.db.analytics.physicalcatalog.PhysicalCatalogResourceType;
 import com.scalar.db.analytics.repository.impl.spring.repository.jdbc.authz.PermissionEntity;
 import com.scalar.db.analytics.repository.impl.spring.repository.jdbc.authz.PermissionJdbcRepository;
 import com.scalar.db.analytics.repository.impl.spring.repository.jdbc.authz.ResourceTypeEntity;
@@ -33,9 +35,10 @@ public class AuthzMasterDataSeeder {
     this.permissionJdbcRepository = permissionJdbcRepository;
   }
 
-  /** Seeds all {@link ResourceType} enum values into the database if not already present. */
+  /** Seeds the physical catalog resource types into the database if not already present. */
   public void seedResourceTypes() {
-    for (ResourceType rt : ResourceType.values()) {
+    for (PhysicalCatalogResourceType value : PhysicalCatalogResourceType.values()) {
+      ResourceType rt = value.resourceType();
       if (resourceTypeJdbcRepository.findById(rt.id()).isEmpty()) {
         resourceTypeJdbcRepository.insert(new ResourceTypeEntity(rt.id(), rt.name()));
         logger.info("Seeded ResourceType: {}", rt.name());
@@ -43,9 +46,10 @@ public class AuthzMasterDataSeeder {
     }
   }
 
-  /** Seeds all {@link Permission} enum values into the database if not already present. */
+  /** Seeds the physical catalog permissions into the database if not already present. */
   public void seedPermissions() {
-    for (Permission p : Permission.values()) {
+    for (PhysicalCatalogPermission value : PhysicalCatalogPermission.values()) {
+      Permission p = value.permission();
       if (permissionJdbcRepository.findById(p.id()).isEmpty()) {
         permissionJdbcRepository.insert(
             new PermissionEntity(p.id(), p.name(), p.resourceType().id()));
