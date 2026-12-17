@@ -29,6 +29,9 @@ public class SpringDataJdbcTransactionManager
    * conflict reported by the commit is thrown as {@link
    * com.scalar.db.analytics.api.error.AnalyticsErrorCode#ANALYTICS_DB_TRANSACTION_CONFLICT}; any
    * other failure of the transaction manager itself is rethrown unchanged.
+   *
+   * <p>A nested call joins the outer transaction because the template uses the default propagation,
+   * {@code PROPAGATION_REQUIRED}.
    */
   @Override
   public <R extends @Nullable Object, E extends Throwable> R withTransaction(
