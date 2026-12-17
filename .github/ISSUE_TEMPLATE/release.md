@@ -59,6 +59,7 @@ Version locations referenced below:
 - [ ] `build: release X.Y.Z` merged into `release/X.Y`, setting `VERSION` and the ScalarDB dependency to `X.Y.Z`
 - [ ] Annotated tag `vX.Y.Z` created on that commit and pushed
 - [ ] `release.yaml` succeeded for all jobs
+- [ ] If `X.Y` is not the newest line, the `latest` tag of `scalardb-analytics-cli` and `scalardb-analytics-server` points at the newest release again
 - [ ] Enterprise release notified that `vX.Y.Z` is out
 - [ ] Changelog entries for the fixes are also reflected on `main` if the fixes were backported from it
 
