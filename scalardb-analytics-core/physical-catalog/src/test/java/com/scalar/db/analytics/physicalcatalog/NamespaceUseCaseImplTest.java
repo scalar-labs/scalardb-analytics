@@ -4,6 +4,7 @@
  */
 package com.scalar.db.analytics.physicalcatalog;
 
+import static com.scalar.db.analytics.physicalcatalog.PhysicalCatalogActions.GET_NAMESPACE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -81,7 +82,7 @@ class NamespaceUseCaseImplTest {
     DataSourceNamespace dsNs2 = new DataSourceNamespace(testDataSource, ns2);
     when(namespaceQueryService.listByCatalogName(any(), eq(CATALOG_NAME)))
         .thenReturn(List.of(testDataSourceNamespace, dsNs2));
-    when(authorizationService.filterAuthorized(eq(USER_ID), any(), any(), any()))
+    when(authorizationService.filterAuthorized(eq(USER_ID), eq(GET_NAMESPACE), any(), any()))
         .thenReturn(List.of(dsNs2));
 
     List<DataSourceNamespace> result = namespaceUseCase.listNamespaces(USER_ID, CATALOG_NAME);
@@ -102,7 +103,8 @@ class NamespaceUseCaseImplTest {
             USER_ID, CATALOG_NAME, DATA_SOURCE_NAME, NAMESPACE_NAMES);
 
     assertThat(result).isPresent().contains(testNamespace);
-    verify(authorizationService).authorize(eq(USER_ID), any(), any());
+    verify(authorizationService)
+        .authorize(USER_ID, GET_NAMESPACE, PhysicalCatalogResourceType.NAMESPACE.ref(NAMESPACE_ID));
   }
 
   @Test
@@ -145,7 +147,8 @@ class NamespaceUseCaseImplTest {
     Optional<Namespace> result = namespaceUseCase.describeNamespaceById(USER_ID, NAMESPACE_ID);
 
     assertThat(result).isPresent().contains(testNamespace);
-    verify(authorizationService).authorize(eq(USER_ID), any(), any());
+    verify(authorizationService)
+        .authorize(USER_ID, GET_NAMESPACE, PhysicalCatalogResourceType.NAMESPACE.ref(NAMESPACE_ID));
   }
 
   @Test

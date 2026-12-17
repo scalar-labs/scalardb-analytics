@@ -4,6 +4,8 @@
  */
 package com.scalar.db.analytics.physicalcatalog;
 
+import static com.scalar.db.analytics.physicalcatalog.PhysicalCatalogActions.DELETE_CATALOG;
+import static com.scalar.db.analytics.physicalcatalog.PhysicalCatalogActions.GET_CATALOG;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -119,7 +121,8 @@ class CatalogUseCaseImplTest {
     Optional<Catalog> result = catalogUseCase.findCatalog(USER_ID, CATALOG_NAME);
 
     assertThat(result).isPresent().contains(testCatalog);
-    verify(authorizationService).authorize(eq(USER_ID), any(), any());
+    verify(authorizationService)
+        .authorize(USER_ID, GET_CATALOG, PhysicalCatalogResourceType.CATALOG.ref(CATALOG_ID));
   }
 
   @Test
@@ -151,7 +154,8 @@ class CatalogUseCaseImplTest {
     Optional<Catalog> result = catalogUseCase.describeCatalogById(USER_ID, CATALOG_ID);
 
     assertThat(result).isPresent().contains(testCatalog);
-    verify(authorizationService).authorize(eq(USER_ID), any(), any());
+    verify(authorizationService)
+        .authorize(USER_ID, GET_CATALOG, PhysicalCatalogResourceType.CATALOG.ref(CATALOG_ID));
   }
 
   @Test
@@ -179,7 +183,7 @@ class CatalogUseCaseImplTest {
   void listAllCatalogs_shouldFilterUnauthorizedCatalogs() throws Throwable {
     Catalog c2 = Catalog.of(UUID.randomUUID(), "other-catalog");
     when(catalogRepository.list(any())).thenReturn(List.of(testCatalog, c2));
-    when(authorizationService.filterAuthorized(eq(USER_ID), any(), any(), any()))
+    when(authorizationService.filterAuthorized(eq(USER_ID), eq(GET_CATALOG), any(), any()))
         .thenReturn(List.of(c2));
 
     List<Catalog> result = catalogUseCase.listAllCatalogs(USER_ID);
@@ -206,7 +210,8 @@ class CatalogUseCaseImplTest {
     boolean result = catalogUseCase.deleteCatalog(USER_ID, CATALOG_NAME, false);
 
     assertThat(result).isTrue();
-    verify(authorizationService).authorize(eq(USER_ID), any(), any());
+    verify(authorizationService)
+        .authorize(USER_ID, DELETE_CATALOG, PhysicalCatalogResourceType.CATALOG.ref(CATALOG_ID));
     verify(aceRepository).deleteByResourceId(transactionContext, CATALOG_ID);
     verify(catalogRepository).deleteByName(transactionContext, CATALOG_NAME);
   }
@@ -287,7 +292,8 @@ class CatalogUseCaseImplTest {
     boolean result = catalogUseCase.deleteCatalogById(USER_ID, CATALOG_ID, false);
 
     assertThat(result).isTrue();
-    verify(authorizationService).authorize(eq(USER_ID), any(), any());
+    verify(authorizationService)
+        .authorize(USER_ID, DELETE_CATALOG, PhysicalCatalogResourceType.CATALOG.ref(CATALOG_ID));
     verify(aceRepository).deleteByResourceId(transactionContext, CATALOG_ID);
     verify(catalogRepository).deleteByName(transactionContext, CATALOG_NAME);
   }

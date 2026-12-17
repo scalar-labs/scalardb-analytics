@@ -4,6 +4,7 @@
  */
 package com.scalar.db.analytics.physicalcatalog;
 
+import static com.scalar.db.analytics.physicalcatalog.PhysicalCatalogActions.GET_TABLE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -92,7 +93,7 @@ class TableUseCaseImplTest {
         new DataSourceNamespaceTable(testDataSource, testNamespace, table2);
     when(tableQueryService.listByCatalogName(any(), eq(CATALOG_NAME)))
         .thenReturn(List.of(testTable, t2));
-    when(authorizationService.filterAuthorized(eq(USER_ID), any(), any(), any()))
+    when(authorizationService.filterAuthorized(eq(USER_ID), eq(GET_TABLE), any(), any()))
         .thenReturn(List.of(t2));
 
     List<DataSourceNamespaceTable> result = tableUseCase.listTables(USER_ID, CATALOG_NAME);
@@ -107,7 +108,7 @@ class TableUseCaseImplTest {
     when(tableQueryService.listByNamespaceNames(
             any(), eq(CATALOG_NAME), eq(DATA_SOURCE_NAME), eq(NAMESPACE_NAMES)))
         .thenReturn(List.of(testTable));
-    when(authorizationService.filterAuthorized(eq(USER_ID), any(), any(), any()))
+    when(authorizationService.filterAuthorized(eq(USER_ID), eq(GET_TABLE), any(), any()))
         .thenReturn(List.of(testTable));
 
     List<DataSourceNamespaceTable> result =
@@ -130,7 +131,8 @@ class TableUseCaseImplTest {
             USER_ID, CATALOG_NAME, DATA_SOURCE_NAME, NAMESPACE_NAMES, TABLE_NAME);
 
     assertThat(result).isPresent().contains(testTableDetail);
-    verify(authorizationService).authorize(eq(USER_ID), any(), any());
+    verify(authorizationService)
+        .authorize(USER_ID, GET_TABLE, PhysicalCatalogResourceType.TABLE.ref(TABLE_ID));
   }
 
   @Test
@@ -172,7 +174,8 @@ class TableUseCaseImplTest {
         tableUseCase.describeTableById(USER_ID, TABLE_ID);
 
     assertThat(result).isPresent().contains(testTableDetail);
-    verify(authorizationService).authorize(eq(USER_ID), any(), any());
+    verify(authorizationService)
+        .authorize(USER_ID, GET_TABLE, PhysicalCatalogResourceType.TABLE.ref(TABLE_ID));
   }
 
   @Test
