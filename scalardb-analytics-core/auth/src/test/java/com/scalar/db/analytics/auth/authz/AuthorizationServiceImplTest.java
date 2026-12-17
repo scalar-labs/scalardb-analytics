@@ -227,6 +227,7 @@ class AuthorizationServiceImplTest {
       ResourceRef b = folder(UUID.randomUUID());
       AuthorizationRegistry registry =
           AuthorizationRegistry.builder()
+              .category(TestAuthorizationModel.CATEGORY)
               .resourceType(
                   TestAuthorizationModel.FOLDER,
                   (resources, action) -> {
@@ -236,7 +237,8 @@ class AuthorizationServiceImplTest {
                       result.put(resource, Requirement.grantedOrCan(other, READ_FOLDER));
                     }
                     return result;
-                  })
+                  },
+                  TestAuthorizationModel.NO_NAMES)
               .action(READ_FOLDER)
               .build();
 
@@ -400,6 +402,7 @@ class AuthorizationServiceImplTest {
       ResourceRef b = folder(UUID.randomUUID());
       AuthorizationRegistry registry =
           AuthorizationRegistry.builder()
+              .category(TestAuthorizationModel.CATEGORY)
               .resourceType(
                   TestAuthorizationModel.FOLDER,
                   (resources, action) ->
@@ -411,7 +414,8 @@ class AuthorizationServiceImplTest {
                                       Requirement.granted(), Requirement.can(a, READ_FOLDER)),
                                   Requirement.allOf(
                                       Requirement.granted(), Requirement.can(b, READ_FOLDER))))
-                          : Map.of())
+                          : Map.of(),
+                  TestAuthorizationModel.NO_NAMES)
               .action(READ_FOLDER)
               .build();
       FakeEvaluator evaluator = new FakeEvaluator(Set.of(target), true);

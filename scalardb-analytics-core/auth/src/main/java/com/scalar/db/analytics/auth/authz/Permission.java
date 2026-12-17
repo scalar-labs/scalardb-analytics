@@ -16,30 +16,34 @@ import java.util.UUID;
  * type expresses that; a permission lists only the actions it allows on the resource it is granted
  * on.
  *
- * @param id the stable identifier of the permission, which access control entries refer to
- * @param name the name of the permission, unique among registered permissions
+ * <p>A permission is identified by an explicit UUID, which access control entries store, and by its
+ * qualified name, such as {@code physical_catalog:TABLE_READ}.
+ *
+ * @param id the identifier of the permission, which access control entries refer to
+ * @param name the name of the permission within the category of its resource type
  * @param resourceType the type of the resources the permission can be granted on
  * @param actions the actions the permission allows, all of {@code resourceType}
  */
 public record Permission(UUID id, String name, ResourceType resourceType, Set<Action> actions) {
   public Permission {
-    if (name.isBlank()) {
-      throw new IllegalArgumentException("A permission name must not be blank");
-    }
+    LocalNames.check("permission", name);
     actions = Set.copyOf(actions);
     for (Action action : actions) {
       if (!action.resourceType().equals(resourceType)) {
         throw new IllegalArgumentException(
             "Permission "
-                + name
+                + resourceType.category().qualify(name)
                 + " of resource type "
-                + resourceType.name()
+                + resourceType.qualifiedName()
                 + " cannot allow action "
-                + action.name()
-                + " of resource type "
-                + action.resourceType().name());
+                + action.qualifiedName());
       }
     }
+  }
+
+  /** Returns the name qualified by the category, such as {@code physical_catalog:TABLE_READ}. */
+  public String qualifiedName() {
+    return resourceType.category().qualify(name);
   }
 
   /** Returns whether this permission allows the action on the resource it is granted on. */

@@ -14,13 +14,15 @@ import com.scalar.db.analytics.api.model.Namespace;
 import com.scalar.db.analytics.auth.AuthUserRepository;
 import com.scalar.db.analytics.auth.authz.AccessControlEntry;
 import com.scalar.db.analytics.auth.authz.AccessControlEntryRepository;
+import com.scalar.db.analytics.auth.authz.AuthorizationRegistry;
 import com.scalar.db.analytics.auth.authz.AuthorizationService;
 import com.scalar.db.analytics.auth.authz.EffectivePermission;
 import com.scalar.db.analytics.auth.authz.GranteeType;
 import com.scalar.db.analytics.auth.authz.Permission;
 import com.scalar.db.analytics.auth.authz.PermissionSource;
-import com.scalar.db.analytics.auth.authz.ResourceNames;
+import com.scalar.db.analytics.auth.authz.ResourcePath;
 import com.scalar.db.analytics.auth.authz.ResourceRef;
+import com.scalar.db.analytics.auth.authz.ResourceType;
 import com.scalar.db.analytics.auth.authz.Role;
 import com.scalar.db.analytics.auth.authz.RoleAssignment;
 import com.scalar.db.analytics.auth.authz.RoleAssignmentRepository;
@@ -29,9 +31,10 @@ import com.scalar.db.analytics.repository.transaction.RepositoryTransactionConte
 import com.scalar.db.analytics.repository.transaction.RepositoryTransactionManager;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
@@ -48,6 +51,7 @@ public class PermissionUseCaseImpl<T extends RepositoryTransactionContext>
   private final AuthUserRepository<T> authUserRepository;
   private final RepositoryTransactionManager<T> txManager;
   private final AuthorizationService authorizationService;
+  private final AuthorizationRegistry authorizationRegistry;
 
   public PermissionUseCaseImpl(
       AccessControlEntryRepository<T> aceRepository,
@@ -59,7 +63,8 @@ public class PermissionUseCaseImpl<T extends RepositoryTransactionContext>
       TableRepository<T> tableRepository,
       AuthUserRepository<T> authUserRepository,
       RepositoryTransactionManager<T> txManager,
-      AuthorizationService authorizationService) {
+      AuthorizationService authorizationService,
+      AuthorizationRegistry authorizationRegistry) {
     this.aceRepository = aceRepository;
     this.roleRepository = roleRepository;
     this.roleAssignmentRepository = roleAssignmentRepository;
@@ -70,6 +75,7 @@ public class PermissionUseCaseImpl<T extends RepositoryTransactionContext>
     this.authUserRepository = authUserRepository;
     this.txManager = txManager;
     this.authorizationService = authorizationService;
+    this.authorizationRegistry = authorizationRegistry;
   }
 
   // --- Grant by name (per resource type) ---
@@ -329,7 +335,7 @@ public class PermissionUseCaseImpl<T extends RepositoryTransactionContext>
       throw new AnalyticsException(
           AnalyticsErrorCode.RESOURCE_UNDER_ACL_DELEGATION,
           Map.of(
-              "permission", permission.name(),
+              "permission", permission.qualifiedName(),
               "resource_id", resourceId.toString(),
               "data_source_name", dataSource.getName()));
     }
@@ -369,7 +375,7 @@ public class PermissionUseCaseImpl<T extends RepositoryTransactionContext>
           new EffectivePermission(
               ace.permission(), ace.resourceId(), PermissionSource.DIRECT, null, null));
     }
-    return withResourceNames(ctx, result);
+    return withResourcePaths(result);
   }
 
   /**
@@ -393,8 +399,8 @@ public class PermissionUseCaseImpl<T extends RepositoryTransactionContext>
               ace.permission(), ace.resourceId(), PermissionSource.DIRECT, null, null));
     }
 
-    // One read per role is deliberate, not an N+1 to batch away: together with the resource cache
-    // in withResourceNames, it was the fastest option measured. ScalarDB SQL's WHERE can only
+    // One read per role is deliberate, not an N+1 to batch away: together with the lookups by ID
+    // in withResourcePaths, it was the fastest option measured. ScalarDB SQL's WHERE can only
     // filter the FROM table, so a join version needs one query per resource type, each re-reading
     // the grantee's ACE partition. That sends about twice the backend statements (10 roles on
     // PostgreSQL: 98 here, 186 with joins) and was slower. Indexing grantee_id is not an option:
@@ -419,103 +425,38 @@ public class PermissionUseCaseImpl<T extends RepositoryTransactionContext>
                 role.name()));
       }
     }
-    return withResourceNames(ctx, result);
+    return withResourcePaths(result);
   }
 
   /**
-   * Returns the permissions with the names of their resources resolved, so that a caller can show a
-   * permission the way it is granted rather than by resource ID. Each resource, including the
-   * parents looked up on the way, is resolved once. A resource that can no longer be found is left
-   * without names instead of failing the listing.
+   * Returns the permissions with the paths of their resources, so that a caller can show a
+   * permission the way it is granted rather than by resource ID. The name resolver of each resource
+   * type is called once with all the resources of that type, and it reads each level of the
+   * hierarchy once; a parent shared by resources of different types is read again by each type's
+   * resolver. A resource that can no longer be found is left without a path instead of failing the
+   * listing.
    *
-   * <p>Resources are looked up one by one on purpose rather than joined; with the cache, this was
-   * the fastest option measured. The cache does not save backend statements, since the transaction
-   * snapshot already serves repeated Gets of the same key. It saves the app-side cost of each
-   * ScalarDB SQL statement (about 0.2-0.4 ms), which made uncached lookups twice as slow. See the
-   * comment in {@link #collectPermissionsForUser} and #64.
+   * <p>Resources are looked up by ID on purpose rather than joined; see the comment in {@link
+   * #collectPermissionsForUser}.
    */
-  private List<EffectivePermission> withResourceNames(
-      T ctx, List<EffectivePermission> permissions) {
-    Map<UUID, Optional<ResourceNames>> cache = new HashMap<>();
+  private List<EffectivePermission> withResourcePaths(List<EffectivePermission> permissions) {
+    Map<ResourceType, Set<UUID>> idsByType = new HashMap<>();
+    for (EffectivePermission permission : permissions) {
+      idsByType
+          .computeIfAbsent(permission.permission().resourceType(), type -> new HashSet<>())
+          .add(permission.resourceId());
+    }
+    Map<ResourceType, Map<UUID, ResourcePath>> pathsByType = new HashMap<>();
+    idsByType.forEach(
+        (type, ids) ->
+            pathsByType.put(type, authorizationRegistry.nameResolver(type).resolveNames(ids)));
     List<EffectivePermission> result = new ArrayList<>(permissions.size());
     for (EffectivePermission permission : permissions) {
-      Optional<ResourceNames> names =
-          resolveResourceNames(
-              ctx, cache, physicalResourceType(permission.permission()), permission.resourceId());
-      result.add(permission.withResourceNames(names.orElse(null)));
+      Map<UUID, ResourcePath> paths =
+          pathsByType.getOrDefault(permission.permission().resourceType(), Map.of());
+      result.add(permission.withResourcePath(paths.get(permission.resourceId())));
     }
     return result;
-  }
-
-  // Not Map.computeIfAbsent: resolving a resource resolves its parents through the same cache, and
-  // HashMap rejects a modification from inside computeIfAbsent.
-  private Optional<ResourceNames> resolveResourceNames(
-      T ctx,
-      Map<UUID, Optional<ResourceNames>> cache,
-      PhysicalCatalogResourceType resourceType,
-      UUID resourceId) {
-    Optional<ResourceNames> cached = cache.get(resourceId);
-    if (cached != null) {
-      return cached;
-    }
-    Optional<ResourceNames> names = lookUpResourceNames(ctx, cache, resourceType, resourceId);
-    cache.put(resourceId, names);
-    return names;
-  }
-
-  private Optional<ResourceNames> lookUpResourceNames(
-      T ctx,
-      Map<UUID, Optional<ResourceNames>> cache,
-      PhysicalCatalogResourceType resourceType,
-      UUID resourceId) {
-    return switch (resourceType) {
-      case CATALOG ->
-          catalogRepository
-              .findById(ctx, resourceId)
-              .map(c -> new ResourceNames(c.getName(), null, List.of(), null));
-      case DATA_SOURCE ->
-          dataSourceRepository
-              .findById(ctx, resourceId)
-              .flatMap(
-                  ds ->
-                      resolveResourceNames(
-                              ctx, cache, PhysicalCatalogResourceType.CATALOG, ds.getCatalogId())
-                          .map(
-                              c ->
-                                  new ResourceNames(
-                                      c.catalogName(), ds.getName(), List.of(), null)));
-      case NAMESPACE ->
-          namespaceRepository
-              .findById(ctx, resourceId)
-              .flatMap(
-                  ns ->
-                      resolveResourceNames(
-                              ctx,
-                              cache,
-                              PhysicalCatalogResourceType.DATA_SOURCE,
-                              ns.getDataSourceId())
-                          .map(
-                              ds ->
-                                  new ResourceNames(
-                                      ds.catalogName(), ds.dataSourceName(), ns.getNames(), null)));
-      case TABLE ->
-          tableRepository
-              .findById(ctx, resourceId)
-              .flatMap(
-                  table ->
-                      resolveResourceNames(
-                              ctx,
-                              cache,
-                              PhysicalCatalogResourceType.NAMESPACE,
-                              table.getInfo().getNamespaceId())
-                          .map(
-                              ns ->
-                                  new ResourceNames(
-                                      ns.catalogName(),
-                                      ns.dataSourceName(),
-                                      ns.namespaceNames(),
-                                      table.getInfo().getName())));
-    };
   }
 
   // --- Name resolution helpers ---
@@ -678,7 +619,7 @@ public class PermissionUseCaseImpl<T extends RepositoryTransactionContext>
         .orElseThrow(
             () ->
                 new IllegalArgumentException(
-                    "Not a physical catalog permission: " + permission.name()));
+                    "Not a physical catalog permission: " + permission.qualifiedName()));
   }
 
   /** Returns the data source of an existing namespace, whose absence is an integrity problem. */

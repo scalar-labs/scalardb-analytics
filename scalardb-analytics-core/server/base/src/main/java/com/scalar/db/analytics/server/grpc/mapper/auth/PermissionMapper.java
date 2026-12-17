@@ -8,12 +8,13 @@ import com.scalar.db.analytics.auth.authz.EffectivePermission;
 import com.scalar.db.analytics.auth.authz.GranteeType;
 import com.scalar.db.analytics.auth.authz.Permission;
 import com.scalar.db.analytics.auth.authz.PermissionSource;
-import com.scalar.db.analytics.auth.authz.ResourceNames;
+import com.scalar.db.analytics.auth.authz.ResourcePath;
 import com.scalar.db.analytics.grpc.generated.auth.v1.PermissionType;
 import com.scalar.db.analytics.grpc.mapper.UuidMapper;
 import com.scalar.db.analytics.grpc.mapper.annotation.IgnoreProtobufBuilderDefaults;
 import com.scalar.db.analytics.grpc.mapper.config.MapStructConfig;
 import com.scalar.db.analytics.physicalcatalog.PhysicalCatalogPermission;
+import com.scalar.db.analytics.physicalcatalog.PhysicalCatalogResourceType;
 import org.mapstruct.AfterMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -108,24 +109,32 @@ public interface PermissionMapper {
   com.scalar.db.analytics.grpc.generated.auth.v1.EffectivePermission toProto(
       EffectivePermission domain);
 
+  /**
+   * Fills the resource names of the response from the resource path. The response names the levels
+   * of the physical catalog, so the parts of other resource types are left out until the API names
+   * resources generically.
+   */
   @AfterMapping
   default void setResourceNames(
       @MappingTarget
           com.scalar.db.analytics.grpc.generated.auth.v1.EffectivePermission.Builder builder,
       EffectivePermission domain) {
-    ResourceNames names = domain.resourceNames();
-    if (names == null) {
+    ResourcePath path = domain.resourcePath();
+    if (path == null) {
       return;
     }
-    builder.setCatalogName(names.catalogName());
-    String dataSourceName = names.dataSourceName();
-    if (dataSourceName != null) {
-      builder.setDataSourceName(dataSourceName);
-    }
-    builder.addAllNamespaceNames(names.namespaceNames());
-    String tableName = names.tableName();
-    if (tableName != null) {
-      builder.setTableName(tableName);
+    for (ResourcePath.Part part : path.parts()) {
+      PhysicalCatalogResourceType type =
+          PhysicalCatalogResourceType.of(part.resourceType()).orElse(null);
+      if (type == null) {
+        continue;
+      }
+      switch (type) {
+        case CATALOG -> builder.setCatalogName(part.names().get(0));
+        case DATA_SOURCE -> builder.setDataSourceName(part.names().get(0));
+        case NAMESPACE -> builder.addAllNamespaceNames(part.names());
+        case TABLE -> builder.setTableName(part.names().get(0));
+      }
     }
   }
 }

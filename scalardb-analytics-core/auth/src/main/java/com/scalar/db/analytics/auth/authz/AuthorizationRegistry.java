@@ -6,6 +6,7 @@ package com.scalar.db.analytics.auth.authz;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -15,34 +16,34 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * The resource types, actions, permissions, and requirement resolvers that authorization knows. A
- * product registers those of the resource categories it uses when it assembles the catalog; the
- * registry is immutable once built.
+ * The resource types, actions, and permissions that authorization knows, with the requirement
+ * resolver and the name resolver of each resource type. A product registers those of the resource
+ * categories it uses when it assembles the catalog; the registry is immutable once built.
+ *
+ * <p>Resource types, actions, and permissions are unique by qualified name, and permissions also by
+ * ID.
  */
 public final class AuthorizationRegistry {
-  private final Map<UUID, ResourceType> resourceTypes;
   private final Set<Action> actions;
   private final Map<UUID, Permission> permissions;
-  private final Map<ResourceType, RequirementResolver> resolvers;
+  private final Map<ResourceType, Resolvers> resolvers;
   private final Map<Action, Set<Permission>> satisfyingPermissions;
 
   private AuthorizationRegistry(Builder builder) {
-    this.resourceTypes = Map.copyOf(builder.resourceTypes);
     this.actions = Set.copyOf(builder.actions);
     this.permissions = Map.copyOf(builder.permissions);
     this.resolvers = Map.copyOf(builder.resolvers);
     Map<Action, Set<Permission>> satisfying = new HashMap<>();
     for (Action action : actions) {
-      satisfying.put(action, new LinkedHashSet<>());
-    }
-    for (Permission permission : builder.permissions.values()) {
-      for (Action action : permission.actions()) {
-        satisfying.computeIfAbsent(action, a -> new LinkedHashSet<>()).add(permission);
+      Set<Permission> allowing = new LinkedHashSet<>();
+      for (Permission permission : builder.permissions.values()) {
+        if (permission.allows(action)) {
+          allowing.add(permission);
+        }
       }
+      satisfying.put(action, Set.copyOf(allowing));
     }
-    Map<Action, Set<Permission>> copy = new HashMap<>();
-    satisfying.forEach((action, set) -> copy.put(action, Set.copyOf(set)));
-    this.satisfyingPermissions = Map.copyOf(copy);
+    this.satisfyingPermissions = Map.copyOf(satisfying);
   }
 
   public static Builder builder() {
@@ -54,27 +55,23 @@ public final class AuthorizationRegistry {
     return Optional.ofNullable(permissions.get(permissionId));
   }
 
-  /** Returns the registered resource type with the given ID, if any. */
-  public Optional<ResourceType> findResourceType(UUID resourceTypeId) {
-    return Optional.ofNullable(resourceTypes.get(resourceTypeId));
-  }
-
   /** Returns the permissions that allow {@code action}. */
   public Set<Permission> satisfyingPermissions(Action action) {
     Set<Permission> result = satisfyingPermissions.get(action);
     if (result == null) {
-      throw new IllegalArgumentException("Unregistered action: " + action);
+      throw new IllegalArgumentException("Unregistered action: " + action.qualifiedName());
     }
     return result;
   }
 
-  /** Returns the resolver of {@code resourceType}. */
+  /** Returns the requirement resolver of {@code resourceType}. */
   public RequirementResolver resolver(ResourceType resourceType) {
-    RequirementResolver resolver = resolvers.get(resourceType);
-    if (resolver == null) {
-      throw new IllegalArgumentException("Unregistered resource type: " + resourceType);
-    }
-    return resolver;
+    return resolvers(resourceType).requirements();
+  }
+
+  /** Returns the name resolver of {@code resourceType}. */
+  public ResourceNameResolver nameResolver(ResourceType resourceType) {
+    return resolvers(resourceType).names();
   }
 
   /** Returns whether {@code action} is registered. */
@@ -82,39 +79,56 @@ public final class AuthorizationRegistry {
     return actions.contains(action);
   }
 
+  private Resolvers resolvers(ResourceType resourceType) {
+    Resolvers result = resolvers.get(resourceType);
+    if (result == null) {
+      throw new IllegalArgumentException(
+          "Unregistered resource type: " + resourceType.qualifiedName());
+    }
+    return result;
+  }
+
+  private record Resolvers(RequirementResolver requirements, ResourceNameResolver names) {}
+
   /** Builds an {@link AuthorizationRegistry}. */
   public static final class Builder {
-    private final Map<UUID, ResourceType> resourceTypes = new LinkedHashMap<>();
+    private final Set<ResourceCategory> categories = new LinkedHashSet<>();
+    private final Map<ResourceType, Resolvers> resolvers = new LinkedHashMap<>();
     private final Set<Action> actions = new LinkedHashSet<>();
     private final Map<UUID, Permission> permissions = new LinkedHashMap<>();
-    private final Map<ResourceType, RequirementResolver> resolvers = new LinkedHashMap<>();
+    private final Set<String> qualifiedNames = new HashSet<>();
     private final List<String> errors = new ArrayList<>();
 
     private Builder() {}
 
-    /** Registers a resource type with the resolver of its actions. */
-    public Builder resourceType(ResourceType resourceType, RequirementResolver resolver) {
-      if (resourceTypes.containsKey(resourceType.id())) {
-        errors.add("Duplicate resource type ID: " + resourceType.id());
-      } else if (resourceTypes.values().stream()
-          .anyMatch(t -> t.name().equals(resourceType.name()))) {
-        errors.add("Duplicate resource type name: " + resourceType.name());
-      } else {
-        resourceTypes.put(resourceType.id(), resourceType);
-        resolvers.put(resourceType, resolver);
+    /**
+     * Registers a resource category. A category is registered once, by the module that owns its
+     * resource types, so that two modules cannot share one category by accident.
+     */
+    public Builder category(ResourceCategory category) {
+      if (!categories.add(category)) {
+        errors.add("Duplicate category: " + category.name());
+      }
+      return this;
+    }
+
+    /**
+     * Registers a resource type of a registered category with the resolvers of its requirements and
+     * of its names.
+     */
+    public Builder resourceType(
+        ResourceType resourceType,
+        RequirementResolver requirementResolver,
+        ResourceNameResolver nameResolver) {
+      if (claimName(resourceType.qualifiedName())) {
+        resolvers.put(resourceType, new Resolvers(requirementResolver, nameResolver));
       }
       return this;
     }
 
     /** Registers an action of a registered resource type. */
     public Builder action(Action action) {
-      if (actions.stream()
-          .anyMatch(
-              a ->
-                  a.resourceType().equals(action.resourceType())
-                      && a.name().equals(action.name()))) {
-        errors.add("Duplicate action " + action.name() + " of " + action.resourceType().name());
-      } else {
+      if (claimName(action.qualifiedName())) {
         actions.add(action);
       }
       return this;
@@ -124,43 +138,61 @@ public final class AuthorizationRegistry {
     public Builder permission(Permission permission) {
       if (permissions.containsKey(permission.id())) {
         errors.add("Duplicate permission ID: " + permission.id());
-      } else if (permissions.values().stream().anyMatch(p -> p.name().equals(permission.name()))) {
-        errors.add("Duplicate permission name: " + permission.name());
-      } else {
+      } else if (claimName(permission.qualifiedName())) {
         permissions.put(permission.id(), permission);
       }
       return this;
     }
 
+    private boolean claimName(String qualifiedName) {
+      if (!qualifiedNames.add(qualifiedName)) {
+        errors.add("Duplicate name: " + qualifiedName);
+        return false;
+      }
+      return true;
+    }
+
     /**
      * Builds the registry.
      *
-     * @throws IllegalStateException if a registration is a duplicate or refers to a resource type
-     *     or action that is not registered
+     * @throws IllegalStateException if a registration is a duplicate or refers to a category,
+     *     resource type, or action that is not registered
      */
     public AuthorizationRegistry build() {
       List<String> problems = new ArrayList<>(errors);
+      for (ResourceType resourceType : resolvers.keySet()) {
+        if (!categories.contains(resourceType.category())) {
+          problems.add(
+              "Resource type "
+                  + resourceType.qualifiedName()
+                  + " has an unregistered category: "
+                  + resourceType.category().name());
+        }
+      }
       for (Action action : actions) {
         if (!resolvers.containsKey(action.resourceType())) {
           problems.add(
               "Action "
-                  + action.name()
+                  + action.qualifiedName()
                   + " has an unregistered resource type: "
-                  + action.resourceType().name());
+                  + action.resourceType().qualifiedName());
         }
       }
       for (Permission permission : permissions.values()) {
         if (!resolvers.containsKey(permission.resourceType())) {
           problems.add(
               "Permission "
-                  + permission.name()
+                  + permission.qualifiedName()
                   + " has an unregistered resource type: "
-                  + permission.resourceType().name());
+                  + permission.resourceType().qualifiedName());
         }
         for (Action action : permission.actions()) {
           if (!actions.contains(action)) {
             problems.add(
-                "Permission " + permission.name() + " allows an unregistered action: " + action);
+                "Permission "
+                    + permission.qualifiedName()
+                    + " allows an unregistered action: "
+                    + action.qualifiedName());
           }
         }
       }

@@ -26,8 +26,7 @@ class PermissionTest {
 
   @Test
   void actionOfAnotherResourceType_shouldBeRejected() {
-    assertThatThrownBy(
-            () -> new Permission(UUID.randomUUID(), "test:X", FOLDER, Set.of(READ_DOCUMENT)))
+    assertThatThrownBy(() -> new Permission(UUID.randomUUID(), "X", FOLDER, Set.of(READ_DOCUMENT)))
         .isInstanceOf(IllegalArgumentException.class);
   }
 
