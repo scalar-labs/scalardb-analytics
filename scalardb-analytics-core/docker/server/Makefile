@@ -20,6 +20,11 @@ VERSION := $(patsubst v%,%,$(shell git describe --tags --always))
 
 IMAGE_PREFIX := ghcr.io/scalar-labs/scalardb-analytics-server
 
+# Whether `make push` also pushes the `latest` tag. The release workflow passes false unless the
+# tag is the highest released version, so a patch for an older line leaves `latest` on the newest
+# release.
+PUSH_LATEST ?= true
+
 IMAGE_LATEST := $(IMAGE_PREFIX):latest
 IMAGE_VERSIONED := $(IMAGE_PREFIX):$(VERSION)
 
@@ -48,8 +53,12 @@ tag:
 .PHONY: push
 push:
 	@echo "Pushing images to registry..."
+ifeq ($(PUSH_LATEST),true)
 	@echo "Pushing: $(IMAGE_LATEST)"
 	$(DOCKER) push $(IMAGE_LATEST)
+else
+	@echo "Skipping $(IMAGE_LATEST): PUSH_LATEST=$(PUSH_LATEST)"
+endif
 	@if [ -n "$$(docker images -q $(IMAGE_VERSIONED) 2>/dev/null)" ]; then \
 		echo "Pushing: $(IMAGE_VERSIONED)"; \
 		$(DOCKER) push $(IMAGE_VERSIONED); \
