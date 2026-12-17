@@ -49,6 +49,7 @@ final class RequirementEvaluation {
   private final Map<Node, Requirement> requirements = new HashMap<>();
   private final Map<ResourceRef, GrantEvaluator> handlers = new HashMap<>();
   private final Map<Node, Boolean> results = new HashMap<>();
+  private final Map<Node, Boolean> grants = new HashMap<>();
   private List<AccessControlEntry> loadedEntries = List.of();
   private boolean entriesLoaded;
 
@@ -218,7 +219,21 @@ final class RequirementEvaluation {
     };
   }
 
+  /**
+   * Returns whether a satisfying permission of the node's action is granted on its resource. The
+   * result is kept, because a requirement can name {@link Requirement.Granted} more than once.
+   */
   private boolean isGranted(Node node) {
+    Boolean cached = grants.get(node);
+    if (cached != null) {
+      return cached;
+    }
+    boolean granted = checkGrant(node);
+    grants.put(node, granted);
+    return granted;
+  }
+
+  private boolean checkGrant(Node node) {
     GrantEvaluator handler = handlers.get(node.resource());
     if (handler != null) {
       return handler.isGranted(userId, node.resource(), node.action());

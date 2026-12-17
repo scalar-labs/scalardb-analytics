@@ -394,6 +394,33 @@ class AuthorizationServiceImplTest {
     }
 
     @Test
+    void evaluatorResult_shouldBeReusedWhenARequirementNamesTheGrantTwice() {
+      ResourceRef target = folder(UUID.randomUUID());
+      ResourceRef a = folder(UUID.randomUUID());
+      ResourceRef b = folder(UUID.randomUUID());
+      AuthorizationRegistry registry =
+          AuthorizationRegistry.builder()
+              .resourceType(
+                  TestAuthorizationModel.FOLDER,
+                  (resources, action) ->
+                      resources.contains(target)
+                          ? Map.of(
+                              target,
+                              Requirement.anyOf(
+                                  Requirement.allOf(
+                                      Requirement.granted(), Requirement.can(a, READ_FOLDER)),
+                                  Requirement.allOf(
+                                      Requirement.granted(), Requirement.can(b, READ_FOLDER))))
+                          : Map.of())
+              .action(READ_FOLDER)
+              .build();
+      FakeEvaluator evaluator = new FakeEvaluator(Set.of(target), true);
+
+      assertThat(service(registry, evaluator).authorize(USER_ID, READ_FOLDER, target)).isFalse();
+      assertThat(evaluator.checks).containsExactly(target);
+    }
+
+    @Test
     void firstEvaluatorThatHandlesAResource_shouldDecide() {
       UUID folderId = model.addFolder();
       FakeEvaluator first = new FakeEvaluator(Set.of(folder(folderId)), true);
