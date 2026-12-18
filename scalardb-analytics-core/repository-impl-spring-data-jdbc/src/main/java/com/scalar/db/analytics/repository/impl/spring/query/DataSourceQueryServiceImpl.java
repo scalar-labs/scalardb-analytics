@@ -9,7 +9,7 @@ import com.scalar.db.analytics.api.error.AnalyticsErrorCode;
 import com.scalar.db.analytics.api.error.AnalyticsException;
 import com.scalar.db.analytics.api.model.DataSource;
 import com.scalar.db.analytics.api.model.datasource.DataSourceProvider;
-import com.scalar.db.analytics.repository.DataSourceQueryService;
+import com.scalar.db.analytics.physicalcatalog.DataSourceQueryService;
 import com.scalar.db.analytics.repository.impl.spring.exception.SpringDataJdbcErrorMapper;
 import com.scalar.db.analytics.repository.impl.spring.transaction.SpringDataJdbcTransactionContext;
 import java.util.List;

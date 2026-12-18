@@ -8,7 +8,7 @@ import static com.scalar.db.analytics.repository.impl.spring.constants.EntityTyp
 
 import com.scalar.db.analytics.api.codec.datatype.DataTypeCodec;
 import com.scalar.db.analytics.api.model.Column;
-import com.scalar.db.analytics.repository.ColumnRepository;
+import com.scalar.db.analytics.physicalcatalog.ColumnRepository;
 import com.scalar.db.analytics.repository.impl.spring.exception.SpringDataJdbcErrorMapper;
 import com.scalar.db.analytics.repository.impl.spring.repository.jdbc.ColumnEntity;
 import com.scalar.db.analytics.repository.impl.spring.repository.jdbc.ColumnJdbcRepository;

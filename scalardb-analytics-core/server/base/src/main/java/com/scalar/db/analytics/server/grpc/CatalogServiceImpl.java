@@ -19,7 +19,7 @@ import com.scalar.db.analytics.grpc.generated.catalog.v1.FindCatalogResponse;
 import com.scalar.db.analytics.grpc.generated.catalog.v1.ListAllCatalogsRequest;
 import com.scalar.db.analytics.grpc.generated.catalog.v1.ListAllCatalogsResponse;
 import com.scalar.db.analytics.grpc.mapper.catalog.CatalogMapper;
-import com.scalar.db.analytics.usecase.CatalogUseCase;
+import com.scalar.db.analytics.physicalcatalog.CatalogUseCase;
 import java.util.UUID;
 
 public class CatalogServiceImpl extends CatalogServiceImplBase {
