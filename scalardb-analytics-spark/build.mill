@@ -18,6 +18,8 @@ import mill.api.BuildCtx
 object SparkVersions {
   val v40 = "4.0.5"
   val v41 = "4.1.4"
+  val v42 = "4.2.1"
+  val v43 = "4.3.0"
 }
 
 // Type-safe version representations
@@ -63,22 +65,41 @@ object SparkVersion {
     val short         = "4.1"
     val scalaVersions = Map[ScalaVersion, String](ScalaVersion.V213 -> "2.13.17")
   }
+  case object V42 extends SparkVersion {
+    val version       = SparkVersions.v42
+    val short         = "4.2"
+    val scalaVersions = Map[ScalaVersion, String](ScalaVersion.V213 -> "2.13.18")
+  }
+  case object V43 extends SparkVersion {
+    val version       = SparkVersions.v43
+    val short         = "4.3"
+    val scalaVersions = Map[ScalaVersion, String](ScalaVersion.V213 -> "2.13.18")
+  }
 
-  val all = Seq(V40, V41)
+  val all = Seq(V40, V41, V42, V43)
 
   // Define Cross.ToSegments instance for SparkVersion
   implicit val sparkVersionToSegments: Cross.ToSegments[SparkVersion] =
     Cross.ToSegments[SparkVersion](v => List(v.short))
 }
 
-// Mill runs on JDK 21 (see the header), and `-release:17` checks only our own code against the Java
-// 17 API, not the dependencies that the connector bundles. The unit tests of one variant therefore
-// run on Java 17, the oldest Java that Spark 4 supports, so that a dependency class they load that
-// needs a newer Java fails them. The variant is Spark 4.0, the older release line. All other tests,
-// including the integration tests, run on Mill's JDK 21.
-object Java17UnitTests extends JavaHomeModule {
-  def jvmId                                 = "temurin:17"
-  val variant: (ScalaVersion, SparkVersion) = (ScalaVersion.V213, SparkVersion.V40)
+// All tests run on Mill's JDK 21 (see the header), the newest Java that every supported Spark
+// release supports. `-release:17` checks only our own code against the Java 17 API, not the
+// dependencies that the connector bundles, and Spark 4.2 and later also run on Java 25. The weekly
+// CI therefore runs the unit and integration tests of the Spark 4.2 variant on Java 17 and on Java
+// 25 as well, by setting `SCALARDB_ANALYTICS_TEST_JVM` to a JVM ID such as `temurin:25`. When it is
+// set, every test module runs on that JVM, which Mill downloads.
+object TestJvm extends JavaHomeModule {
+  def jvmIdFromEnv: T[Option[String]] =
+    Task.Input(Task.env.get("SCALARDB_ANALYTICS_TEST_JVM").map(_.trim).filter(_.nonEmpty))
+
+  // An empty ID leaves `javaHome` empty, so the tests run on Mill's JDK.
+  def jvmId = Task(jvmIdFromEnv().getOrElse(""))
+
+  // The JVM index that Mill 1.0.6 pins (0.0.4-116) has no Temurin 25. This one resolves it to
+  // 25.0.3, the first update that Spark does not deprecate ("Java 25 prior to version 25.0.3
+  // support is deprecated as of Spark 4.2.0").
+  def jvmIndexVersion = "0.0.4-198-293bcc"
 }
 
 // WartRemover is a compiler plugin published per full Scala version, and no single release covers
@@ -86,7 +107,7 @@ object Java17UnitTests extends JavaHomeModule {
 // with the latest WartRemover release for its Scala version.
 object WartRemover {
   val version                               = "3.6.3"
-  val variant: (ScalaVersion, SparkVersion) = (ScalaVersion.V213, SparkVersion.V41)
+  val variant: (ScalaVersion, SparkVersion) = (ScalaVersion.V213, SparkVersion.V43)
 
   val rules = Seq(
     // Type safety
@@ -188,8 +209,9 @@ trait BaseModule extends ScalaModule with ScalafmtModule with ScalafixModule wit
 
   def scalacOptions = Task {
     val baseOptions = Seq(
-      // Spark 4 runs on Java 17 and 21, and Mill compiles with JDK 21 (see the header). Compile
-      // against the Java 17 API and class file version so the connector also runs on Java 17.
+      // Spark 4 runs on Java 17 and 21, and Spark 4.2 and later also on 25. Mill compiles with JDK
+      // 21 (see the header). Compile against the Java 17 API and class file version so the
+      // connector also runs on Java 17.
       "-release:17",
       "-deprecation",
       "-feature",
@@ -224,31 +246,19 @@ trait BaseModule extends ScalaModule with ScalafmtModule with ScalafixModule wit
     if (wartRemoverEnabled) Seq(mvn"org.wartremover:::wartremover:${WartRemover.version}")
     else Seq.empty[Dep]
 
-  /** The JVM that the unit tests run on, if not Mill's own (see `Java17UnitTests`). */
-  def unitTestJvm: Option[JavaHomeModule]
-
   trait TestBaseModule extends ScalaTests with TestModule.ScalaTest {
     def mvnDeps = Seq(
       mvn"org.scalatest::scalatest:${Versions.scalatest}"
     )
 
-    /** Whether this test module runs on `unitTestJvm`. */
-    def isUnitTest: Boolean = true
+    // `javaHome` selects the JVM that both compiles and runs the tests: `TestJvm` if it is set, and
+    // otherwise that of the module they test.
+    override def javaHome = Task(TestJvm.javaHome().orElse(super.javaHome()))
 
-    // Test modules take the JVM of the module they test; `javaHome` selects the JVM that both
-    // compiles and runs the tests.
-    override def javaHome = unitTestJvm match {
-      case Some(jvm) if isUnitTest => jvm.javaHome
-      case _                       => super.javaHome
-    }
-
-    // With a `javaHome` of its own, Mill 1.0.6 discovers the tests for parallel runs in a separate
-    // JVM, which never exits because ScalaTest leaves a non-daemon thread running. Running the
-    // tests in a single JVM skips that step.
-    override def testParallelism = Task {
-      val parallel = super.testParallelism()
-      parallel && !(isUnitTest && unitTestJvm.isDefined)
-    }
+    // On `TestJvm`, Mill 1.0.6 discovers the tests for parallel runs in a separate JVM, which never
+    // exits because ScalaTest leaves a non-daemon thread running. Running the tests in a single JVM
+    // skips that step.
+    override def testParallelism = Task(super.testParallelism() && TestJvm.javaHome().isEmpty)
   }
 }
 
@@ -258,9 +268,6 @@ trait CrossBuildModule extends Cross.Module2[ScalaVersion, SparkVersion] with Ba
   def sparkVersion = crossValue2.version
 
   def wartRemoverEnabled = (crossValue, crossValue2) == WartRemover.variant
-
-  def unitTestJvm =
-    Option.when((crossValue, crossValue2) == Java17UnitTests.variant)(Java17UnitTests)
 
   // Spark dependencies as compileOnly by default
   override def compileMvnDeps = super.compileMvnDeps() ++ Seq(
@@ -395,9 +402,6 @@ trait SparkModule extends CrossBuildModule {
   }
 
   object integrationTest extends TestBaseModule {
-    // Only the unit tests run on Java 17 (see `Java17UnitTests`).
-    override def isUnitTest = false
-
     def mvnDeps = super.mvnDeps() ++ Seq(
       // Test framework
       mvn"org.scalatest::scalatest:${Versions.scalatest}",

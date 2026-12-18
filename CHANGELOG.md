@@ -15,6 +15,7 @@ changes released from here, starting with the entries below.
 
 ### Enhancements
 
+- Added Spark 4.3 and Spark 4.2 support. The Spark connector is published for Spark 4.3.0 and 4.2.1 with Scala 2.13, as `scalardb-analytics-spark-all-4.3_2.13` and `scalardb-analytics-spark-all-4.2_2.13`. With Spark 4.3 and 4.2, the connector runs on Java 17, 21, and 25, the Java versions that these Spark versions support (#128)
 - Added Spark 4.1 and Spark 4.0 support. The Spark connector is published for Spark 4.1.4 and 4.0.5 with Scala 2.13, as `scalardb-analytics-spark-all-4.1_2.13` and `scalardb-analytics-spark-all-4.0_2.13`. Spark 4 is not published for Scala 2.12, so there are no Scala 2.12 artifacts for these versions. On Spark 4, the connector uses the Databricks JDBC dialect built into Spark (#85)
 - Added `configSources` to `ScalarDbAnalyticsClient.Builder` in the Java SDK, so that an application can read the authentication credential from the same environment variables and `client.properties` keys as the CLI (#78)
 
