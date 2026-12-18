@@ -33,6 +33,7 @@ dependencies {
     implementation(project(":api"))
     implementation(project(":domain"))
     implementation(project(":repository"))
+    implementation(project(":repository-transaction"))
 
     // Spring Boot baseline
     implementation(libs.spring.boot.starter.data.jdbc)
@@ -82,6 +83,7 @@ testing.suites {
                 implementation(project(":api"))
                 implementation(project(":domain"))
                 implementation(project(":repository"))
+                implementation(project(":repository-transaction"))
                 implementation(libs.spring.boot.starter.test)
                 implementation(libs.spring.boot.starter.data.jdbc)
                 implementation(libs.assertj.core)
