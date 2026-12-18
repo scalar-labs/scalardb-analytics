@@ -11,11 +11,12 @@ import com.scalar.db.analytics.auth.UserUseCase;
 import com.scalar.db.analytics.auth.authz.EffectivePermission;
 import com.scalar.db.analytics.auth.authz.GranteeType;
 import com.scalar.db.analytics.auth.authz.PermissionSource;
-import com.scalar.db.analytics.auth.authz.ResourceNames;
+import com.scalar.db.analytics.auth.authz.ResourcePath;
 import com.scalar.db.analytics.auth.authz.RoleUseCase;
 import com.scalar.db.analytics.physicalcatalog.CatalogUseCase;
 import com.scalar.db.analytics.physicalcatalog.PermissionUseCase;
 import com.scalar.db.analytics.physicalcatalog.PhysicalCatalogPermission;
+import com.scalar.db.analytics.physicalcatalog.PhysicalCatalogResourceType;
 import com.scalar.db.analytics.server.support.UseCaseIntegrationTestBase;
 import java.util.List;
 import java.util.UUID;
@@ -86,8 +87,12 @@ class PermissionUseCaseIntegrationTest extends UseCaseIntegrationTestBase {
             p ->
                 p.permission() == PhysicalCatalogPermission.CATALOG_READ.permission()
                     && p.source() == PermissionSource.DIRECT
-                    && new ResourceNames("perm-test-catalog", null, List.of(), null)
-                        .equals(p.resourceNames()));
+                    && new ResourcePath(
+                            List.of(
+                                new ResourcePath.Part(
+                                    PhysicalCatalogResourceType.CATALOG.resourceType(),
+                                    List.of("perm-test-catalog"))))
+                        .equals(p.resourcePath()));
 
     permissionUseCase.revokeCatalogPermission(
         adminId,

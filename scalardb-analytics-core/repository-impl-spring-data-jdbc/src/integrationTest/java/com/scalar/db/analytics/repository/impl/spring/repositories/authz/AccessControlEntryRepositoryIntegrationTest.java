@@ -70,7 +70,8 @@ class AccessControlEntryRepositoryIntegrationTest extends AbstractScalarDbIntegr
             ex -> {
               assertThat(ex.getErrorCode())
                   .isEqualTo(AnalyticsErrorCode.PERMISSION_ALREADY_GRANTED);
-              assertThat(ex.getMetadata()).containsEntry("permission", "TABLE_READ");
+              assertThat(ex.getMetadata())
+                  .containsEntry("permission", "physical_catalog:TABLE_READ");
             });
   }
 

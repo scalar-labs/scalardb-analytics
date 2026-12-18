@@ -12,6 +12,7 @@ import com.scalar.db.analytics.auth.authn.BackendTokenStore;
 import com.scalar.db.analytics.auth.authn.PasswordAuthenticationBackend;
 import com.scalar.db.analytics.auth.authn.PasswordIdentityRepository;
 import com.scalar.db.analytics.auth.authz.AccessControlEntryRepository;
+import com.scalar.db.analytics.auth.authz.AuthorizationRegistry;
 import com.scalar.db.analytics.auth.authz.AuthorizationService;
 import com.scalar.db.analytics.auth.authz.RoleAssignmentRepository;
 import com.scalar.db.analytics.auth.authz.RoleRepository;
@@ -87,7 +88,8 @@ public class AuthUseCaseConfiguration {
       TableRepository<SpringDataJdbcTransactionContext> tableRepository,
       AuthUserRepository<SpringDataJdbcTransactionContext> authUserRepository,
       RepositoryTransactionManager<SpringDataJdbcTransactionContext> repositoryTransactionManager,
-      AuthorizationService authorizationService) {
+      AuthorizationService authorizationService,
+      AuthorizationRegistry authorizationRegistry) {
     return new PermissionUseCaseImpl<>(
         aceRepository,
         roleRepository,
@@ -98,6 +100,7 @@ public class AuthUseCaseConfiguration {
         tableRepository,
         authUserRepository,
         repositoryTransactionManager,
-        authorizationService);
+        authorizationService,
+        authorizationRegistry);
   }
 }

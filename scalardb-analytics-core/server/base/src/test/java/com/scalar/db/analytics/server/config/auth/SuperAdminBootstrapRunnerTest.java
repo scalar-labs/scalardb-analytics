@@ -24,7 +24,6 @@ import com.scalar.db.analytics.auth.authz.RoleAssignment;
 import com.scalar.db.analytics.auth.authz.RoleAssignmentRepository;
 import com.scalar.db.analytics.auth.authz.RoleRepository;
 import com.scalar.db.analytics.lib.functional.ThrowableFunction;
-import com.scalar.db.analytics.repository.impl.spring.repository.authz.AuthzMasterDataSeeder;
 import com.scalar.db.analytics.repository.impl.spring.transaction.SpringDataJdbcTransactionContext;
 import com.scalar.db.analytics.repository.transaction.RepositoryTransactionManager;
 import com.scalar.db.analytics.server.config.auth.AuthServerProperties.PasswordAuthProperties;
@@ -42,7 +41,6 @@ import org.springframework.boot.DefaultApplicationArguments;
 @ExtendWith(MockitoExtension.class)
 class SuperAdminBootstrapRunnerTest {
 
-  @Mock private AuthzMasterDataSeeder masterDataSeeder;
   @Mock private RoleRepository<SpringDataJdbcTransactionContext> roleRepository;
 
   @Mock private RoleAssignmentRepository<SpringDataJdbcTransactionContext> roleAssignmentRepository;
@@ -72,7 +70,6 @@ class SuperAdminBootstrapRunnerTest {
       Optional<InternalCredentialRepository<SpringDataJdbcTransactionContext>> internalCredRepo,
       Optional<PasswordHasher> pwHasher) {
     return new SuperAdminBootstrapRunner(
-        masterDataSeeder,
         roleRepository,
         roleAssignmentRepository,
         authUserRepository,
@@ -94,17 +91,6 @@ class SuperAdminBootstrapRunnerTest {
               SpringDataJdbcTransactionContext ctx = mock(SpringDataJdbcTransactionContext.class);
               return function.apply(ctx);
             });
-  }
-
-  @Test
-  void run_shouldSeedResourceTypesAndPermissions() throws Exception {
-    stubTransactionPassthrough();
-    when(roleRepository.findByName(any(), any())).thenReturn(Optional.of(BuiltInRole.superadmin()));
-
-    runner.run(new DefaultApplicationArguments());
-
-    verify(masterDataSeeder).seedResourceTypes();
-    verify(masterDataSeeder).seedPermissions();
   }
 
   @Test

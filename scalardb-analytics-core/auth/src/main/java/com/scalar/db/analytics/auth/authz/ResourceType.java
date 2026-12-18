@@ -4,19 +4,21 @@
  */
 package com.scalar.db.analytics.auth.authz;
 
-import java.util.UUID;
-
 /**
  * A type of resource that can be protected by access control, such as a catalog or a table. A
- * product registers its resource types in an {@link AuthorizationRegistry}.
+ * product registers its resource types in an {@link AuthorizationRegistry}. A resource type is
+ * identified by its qualified name, such as {@code physical_catalog:TABLE}.
  *
- * @param id the stable identifier of the type
- * @param name the name of the type, unique among registered types
+ * @param prefix the prefix of the type's name
+ * @param name the name of the type under its prefix
  */
-public record ResourceType(UUID id, String name) {
+public record ResourceType(NamePrefix prefix, String name) {
   public ResourceType {
-    if (name.isBlank()) {
-      throw new IllegalArgumentException("A resource type name must not be blank");
-    }
+    LocalNames.check("resource type", name);
+  }
+
+  /** Returns the name qualified by the prefix, such as {@code physical_catalog:TABLE}. */
+  public String qualifiedName() {
+    return prefix.qualify(name);
   }
 }
