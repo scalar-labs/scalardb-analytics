@@ -19,10 +19,10 @@ import org.jspecify.annotations.Nullable;
  * their own and read access to each of their documents.
  */
 final class TestAuthorizationModel {
-  static final ResourceCategory CATEGORY = new ResourceCategory("test");
-  static final ResourceType FOLDER = new ResourceType(CATEGORY, "FOLDER");
-  static final ResourceType DOCUMENT = new ResourceType(CATEGORY, "DOCUMENT");
-  static final ResourceType BUNDLE = new ResourceType(CATEGORY, "BUNDLE");
+  static final NamePrefix PREFIX = new NamePrefix("test");
+  static final ResourceType FOLDER = new ResourceType(PREFIX, "FOLDER");
+  static final ResourceType DOCUMENT = new ResourceType(PREFIX, "DOCUMENT");
+  static final ResourceType BUNDLE = new ResourceType(PREFIX, "BUNDLE");
 
   /** A name resolver that finds no resource. */
   static final ResourceNameResolver NO_NAMES = ids -> Map.of();
@@ -85,7 +85,7 @@ final class TestAuthorizationModel {
 
   AuthorizationRegistry.Builder registryBuilder() {
     return AuthorizationRegistry.builder()
-        .category(CATEGORY)
+        .prefix(PREFIX)
         .resourceType(
             FOLDER,
             recording(id -> folders.contains(id) ? Requirement.granted() : null),

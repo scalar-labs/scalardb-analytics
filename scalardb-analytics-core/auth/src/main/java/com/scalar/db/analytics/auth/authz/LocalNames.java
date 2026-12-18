@@ -6,7 +6,7 @@ package com.scalar.db.analytics.auth.authz;
 
 import java.util.regex.Pattern;
 
-/** The rule for the names of resource types, actions, and permissions within their category. */
+/** The rule for the names of resource types, actions, and permissions under their prefix. */
 final class LocalNames {
   private static final Pattern NAME = Pattern.compile("[A-Za-z][A-Za-z0-9_]*");
 

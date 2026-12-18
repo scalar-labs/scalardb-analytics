@@ -72,7 +72,7 @@ public final class PhysicalCatalogRequirementResolvers<T extends RepositoryTrans
 
   /**
    * Returns a registry of the physical catalog alone, as a catalog server without other resource
-   * categories assembles it.
+   * prefixes assembles it.
    *
    * @param <T> the type of the transaction context
    */
@@ -93,12 +93,12 @@ public final class PhysicalCatalogRequirementResolvers<T extends RepositoryTrans
   }
 
   /**
-   * Registers the {@code physical_catalog} category, its resource types with their requirement and
+   * Registers the {@code physical_catalog} prefix, its resource types with their requirement and
    * name resolvers, and its actions and permissions.
    */
   public AuthorizationRegistry.Builder registerTo(AuthorizationRegistry.Builder builder) {
     builder
-        .category(PhysicalCatalogResourceType.category())
+        .prefix(PhysicalCatalogResourceType.prefix())
         .resourceType(
             PhysicalCatalogResourceType.CATALOG.resourceType(),
             this::resolveCatalogs,

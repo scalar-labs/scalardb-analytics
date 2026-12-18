@@ -17,14 +17,14 @@ import org.junit.jupiter.params.provider.EnumSource;
 class PhysicalCatalogPermissionTest {
   @ParameterizedTest
   @EnumSource(PhysicalCatalogPermission.class)
-  void qualifiedName_shouldBeThePhysicalCatalogCategoryAndTheConstantName(
+  void qualifiedName_shouldBeThePhysicalCatalogPrefixAndTheConstantName(
       PhysicalCatalogPermission value) {
     assertThat(value.permission().qualifiedName()).isEqualTo("physical_catalog:" + value.name());
   }
 
   @ParameterizedTest
   @EnumSource(PhysicalCatalogResourceType.class)
-  void resourceTypeQualifiedName_shouldBeThePhysicalCatalogCategoryAndTheConstantName(
+  void resourceTypeQualifiedName_shouldBeThePhysicalCatalogPrefixAndTheConstantName(
       PhysicalCatalogResourceType value) {
     assertThat(value.resourceType().qualifiedName()).isEqualTo("physical_catalog:" + value.name());
   }

@@ -20,7 +20,7 @@ import java.util.UUID;
  * qualified name, such as {@code physical_catalog:TABLE_READ}.
  *
  * @param id the identifier of the permission, which access control entries refer to
- * @param name the name of the permission within the category of its resource type
+ * @param name the name of the permission under the prefix of its resource type
  * @param resourceType the type of the resources the permission can be granted on
  * @param actions the actions the permission allows, all of {@code resourceType}
  */
@@ -32,7 +32,7 @@ public record Permission(UUID id, String name, ResourceType resourceType, Set<Ac
       if (!action.resourceType().equals(resourceType)) {
         throw new IllegalArgumentException(
             "Permission "
-                + resourceType.category().qualify(name)
+                + resourceType.prefix().qualify(name)
                 + " of resource type "
                 + resourceType.qualifiedName()
                 + " cannot allow action "
@@ -41,9 +41,9 @@ public record Permission(UUID id, String name, ResourceType resourceType, Set<Ac
     }
   }
 
-  /** Returns the name qualified by the category, such as {@code physical_catalog:TABLE_READ}. */
+  /** Returns the name qualified by the prefix, such as {@code physical_catalog:TABLE_READ}. */
   public String qualifiedName() {
-    return resourceType.category().qualify(name);
+    return resourceType.prefix().qualify(name);
   }
 
   /** Returns whether this permission allows the action on the resource it is granted on. */
