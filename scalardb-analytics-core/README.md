@@ -51,6 +51,10 @@ server/base (gRPC + DI) --> usecase-impl --> service --> repository
 | `datasource-jdbc/` | Schema readers for JDBC data sources |
 | `datasource-scalardb/` | Schema reader for ScalarDB data sources |
 
+### Catalog components
+
+`auth` and `physical-catalog` are catalog components: products other than the catalog server, such as ScalarDB Analytics labs, embed them and implement their persistence SPIs with their own store. A component therefore must not depend on ScalarDB, ScalarDB SQL, or Spring, directly or transitively, and `auth` must not depend on `physical-catalog`. The `build-logic.catalog-component` plugin applies this rule, and its `checkComponentDependencies` task, part of `check`, fails the build when a component breaks it. Something a component needs from such a library, such as password hashing, is an interface of the component that the product implements (`PasswordHasher`).
+
 ## Ports and configuration
 
 - Catalog gRPC port: `11051` (`scalar.db.analytics.server.catalog.port`)

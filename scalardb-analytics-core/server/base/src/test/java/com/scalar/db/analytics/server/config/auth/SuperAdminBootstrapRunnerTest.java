@@ -17,6 +17,7 @@ import com.scalar.db.analytics.auth.AuthUserRepository;
 import com.scalar.db.analytics.auth.authn.PasswordIdentity;
 import com.scalar.db.analytics.auth.authn.PasswordIdentityRepository;
 import com.scalar.db.analytics.auth.authn.internal.InternalCredentialRepository;
+import com.scalar.db.analytics.auth.authn.internal.PasswordHasher;
 import com.scalar.db.analytics.auth.authz.BuiltInRole;
 import com.scalar.db.analytics.auth.authz.Role;
 import com.scalar.db.analytics.auth.authz.RoleAssignment;
@@ -37,7 +38,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.boot.DefaultApplicationArguments;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 @ExtendWith(MockitoExtension.class)
 class SuperAdminBootstrapRunnerTest {
@@ -57,7 +57,7 @@ class SuperAdminBootstrapRunnerTest {
       internalCredentialRepository;
 
   @Mock private RepositoryTransactionManager<SpringDataJdbcTransactionContext> txManager;
-  @Mock private PasswordEncoder passwordEncoder;
+  @Mock private PasswordHasher passwordHasher;
 
   private SuperAdminBootstrapRunner runner;
 
@@ -70,7 +70,7 @@ class SuperAdminBootstrapRunnerTest {
   private SuperAdminBootstrapRunner newRunner(
       AuthServerProperties properties,
       Optional<InternalCredentialRepository<SpringDataJdbcTransactionContext>> internalCredRepo,
-      Optional<PasswordEncoder> pwEncoder) {
+      Optional<PasswordHasher> pwHasher) {
     return new SuperAdminBootstrapRunner(
         masterDataSeeder,
         roleRepository,
@@ -80,7 +80,7 @@ class SuperAdminBootstrapRunnerTest {
         internalCredRepo,
         txManager,
         properties,
-        pwEncoder);
+        pwHasher);
   }
 
   @SuppressWarnings("unchecked")
@@ -188,14 +188,14 @@ class SuperAdminBootstrapRunnerTest {
         newRunner(
             new AuthServerProperties(true, passwordProps, "admin"),
             Optional.of(internalCredentialRepository),
-            Optional.of(passwordEncoder));
+            Optional.of(passwordHasher));
 
     when(roleRepository.findByName(any(), any())).thenReturn(Optional.of(BuiltInRole.superadmin()));
     when(roleAssignmentRepository.findByRoleId(any(), any())).thenReturn(List.of());
     when(passwordIdentityRepository.findByBackendAndBackendUserId(
             any(), eq(PasswordBackendType.INTERNAL), any()))
         .thenReturn(Optional.empty());
-    when(passwordEncoder.encode("s3cret")).thenReturn("hashed_s3cret");
+    when(passwordHasher.hash("s3cret")).thenReturn("hashed_s3cret");
 
     runner.run(new DefaultApplicationArguments());
 
@@ -212,7 +212,7 @@ class SuperAdminBootstrapRunnerTest {
         newRunner(
             new AuthServerProperties(true, null, "admin"),
             Optional.of(internalCredentialRepository),
-            Optional.of(passwordEncoder));
+            Optional.of(passwordHasher));
 
     when(roleRepository.findByName(any(), any())).thenReturn(Optional.of(BuiltInRole.superadmin()));
     when(roleAssignmentRepository.findByRoleId(any(), any())).thenReturn(List.of());

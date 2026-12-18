@@ -33,7 +33,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 @ExtendWith(MockitoExtension.class)
 class InternalUserDirectoryUseCaseImplTest {
@@ -51,7 +50,7 @@ class InternalUserDirectoryUseCaseImplTest {
   @Mock private AccessTokenRepository<RepositoryTransactionContext> accessTokenRepository;
   @Mock private RepositoryTransactionContext txContext;
   @Mock private RepositoryTransactionManager<RepositoryTransactionContext> txManager;
-  @Mock private PasswordEncoder passwordEncoder;
+  @Mock private PasswordHasher passwordHasher;
   @Mock private AuthorizationService authorizationService;
 
   private InternalUserDirectoryUseCaseImpl<RepositoryTransactionContext> useCase;
@@ -67,7 +66,7 @@ class InternalUserDirectoryUseCaseImplTest {
             roleAssignmentRepository,
             accessTokenRepository,
             txManager,
-            passwordEncoder,
+            passwordHasher,
             authorizationService);
 
     lenient().when(authorizationService.authorizeSuperAdmin(any())).thenReturn(true);
@@ -111,7 +110,7 @@ class InternalUserDirectoryUseCaseImplTest {
   void createInternalBackendUser_shouldCreateCredentialWhenUsernameAvailable() throws Exception {
     when(internalCredentialRepository.findByUsername(txContext, "alice-internal"))
         .thenReturn(Optional.empty());
-    when(passwordEncoder.encode("pw")).thenReturn("hash");
+    when(passwordHasher.hash("pw")).thenReturn("hash");
 
     useCase.createInternalBackendUser(ADMIN_ID, "alice-internal", "pw");
 

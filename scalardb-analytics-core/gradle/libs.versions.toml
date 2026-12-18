@@ -1,5 +1,6 @@
 [versions]
 slf4j = "2.0.18"
+caffeine = "3.2.4"
 guava = "33.6.0-jre"
 mybatis = "3.5.19"
 hikaricp = "4.0.3"
@@ -170,7 +171,7 @@ spring-tx = { module = "org.springframework:spring-tx" }
 spring-data-jdbc = { module = "org.springframework.data:spring-data-jdbc" }
 spring-data-commons = { module = "org.springframework.data:spring-data-commons" }
 spring-security-crypto = { module = "org.springframework.security:spring-security-crypto" }
-caffeine = { module = "com.github.ben-manes.caffeine:caffeine" }
+caffeine = { module = "com.github.ben-manes.caffeine:caffeine", version.ref = "caffeine" }
 
 # Guice
 guice = { module = "com.google.inject:guice", version.ref = "guice" }

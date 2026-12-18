@@ -15,6 +15,7 @@ import com.scalar.db.analytics.auth.authn.PasswordAuthenticationBackend;
 import com.scalar.db.analytics.auth.authn.PasswordIdentityRepository;
 import com.scalar.db.analytics.auth.authn.internal.InternalCredentialRepository;
 import com.scalar.db.analytics.auth.authn.internal.InternalPasswordBackend;
+import com.scalar.db.analytics.auth.authn.internal.PasswordHasher;
 import com.scalar.db.analytics.auth.authz.AccessControlEntryRepository;
 import com.scalar.db.analytics.auth.authz.AuthorizationService;
 import com.scalar.db.analytics.auth.authz.RoleAssignmentRepository;
@@ -30,7 +31,6 @@ import com.scalar.db.analytics.server.grpc.UnsupportedInternalUserDirectoryServi
 import com.scalar.db.analytics.server.grpc.UserServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 /**
  * Verifies that the auth configuration wires up for each password backend. Repositories and use
@@ -66,7 +66,7 @@ class AuthGrpcConfigurationTest {
               RepositoryTransactionManager.class, () -> mock(RepositoryTransactionManager.class));
 
   @Test
-  void givenScalarDbClusterBackend_shouldStartWithoutPasswordEncoder() {
+  void givenScalarDbClusterBackend_shouldStartWithoutPasswordHasher() {
     contextRunner
         .withPropertyValues(
             "scalar.db.analytics.server.auth.password.backend=scalardb-cluster",
@@ -75,7 +75,7 @@ class AuthGrpcConfigurationTest {
         .run(
             context -> {
               assertThat(context).hasNotFailed();
-              assertThat(context).doesNotHaveBean(PasswordEncoder.class);
+              assertThat(context).doesNotHaveBean(PasswordHasher.class);
               assertThat(context).hasSingleBean(UserUseCase.class);
               assertThat(context).hasSingleBean(UserServiceImpl.class);
               assertThat(context.getBean(PasswordAuthenticationBackend.class))
@@ -88,13 +88,13 @@ class AuthGrpcConfigurationTest {
   }
 
   @Test
-  void givenInternalBackend_shouldStartWithPasswordEncoder() {
+  void givenInternalBackend_shouldStartWithPasswordHasher() {
     contextRunner
         .withPropertyValues("scalar.db.analytics.server.auth.password.backend=internal")
         .run(
             context -> {
               assertThat(context).hasNotFailed();
-              assertThat(context).hasSingleBean(PasswordEncoder.class);
+              assertThat(context).hasSingleBean(PasswordHasher.class);
               assertThat(context).hasSingleBean(UserUseCase.class);
               assertThat(context).hasSingleBean(UserServiceImpl.class);
               assertThat(context.getBean(PasswordAuthenticationBackend.class))
@@ -109,7 +109,7 @@ class AuthGrpcConfigurationTest {
     contextRunner.run(
         context -> {
           assertThat(context).hasNotFailed();
-          assertThat(context).hasSingleBean(PasswordEncoder.class);
+          assertThat(context).hasSingleBean(PasswordHasher.class);
           assertThat(context.getBean(PasswordAuthenticationBackend.class))
               .isInstanceOf(InternalPasswordBackend.class);
         });

@@ -4,8 +4,6 @@
  */
 package com.scalar.db.analytics.auth.authn.internal;
 
-import static java.util.Objects.requireNonNull;
-
 import com.scalar.db.analytics.api.auth.PasswordBackendType;
 import com.scalar.db.analytics.api.error.AnalyticsErrorCode;
 import com.scalar.db.analytics.api.error.AnalyticsException;
@@ -22,7 +20,6 @@ import com.scalar.db.analytics.repository.transaction.RepositoryTransactionManag
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 /**
  * Implementation of {@link InternalUserDirectoryUseCase}.
@@ -38,7 +35,7 @@ public class InternalUserDirectoryUseCaseImpl<T extends RepositoryTransactionCon
   private final InternalCredentialRepository<T> internalCredentialRepository;
   private final PasswordIdentityRepository<T> passwordIdentityRepository;
   private final RepositoryTransactionManager<T> txManager;
-  private final PasswordEncoder passwordEncoder;
+  private final PasswordHasher passwordHasher;
   private final AuthorizationService authorizationService;
   private final UserCascadeHelper<T> cascadeHelper;
 
@@ -50,12 +47,12 @@ public class InternalUserDirectoryUseCaseImpl<T extends RepositoryTransactionCon
       RoleAssignmentRepository<T> roleAssignmentRepository,
       AccessTokenRepository<T> accessTokenRepository,
       RepositoryTransactionManager<T> txManager,
-      PasswordEncoder passwordEncoder,
+      PasswordHasher passwordHasher,
       AuthorizationService authorizationService) {
     this.internalCredentialRepository = internalCredentialRepository;
     this.passwordIdentityRepository = passwordIdentityRepository;
     this.txManager = txManager;
-    this.passwordEncoder = passwordEncoder;
+    this.passwordHasher = passwordHasher;
     this.authorizationService = authorizationService;
     this.cascadeHelper =
         new UserCascadeHelper<>(
@@ -79,7 +76,7 @@ public class InternalUserDirectoryUseCaseImpl<T extends RepositoryTransactionCon
             throw new AnalyticsException(
                 AnalyticsErrorCode.USER_ALREADY_EXISTS, Map.of("username", username));
           }
-          String passwordHash = requireNonNull(passwordEncoder.encode(password));
+          String passwordHash = passwordHasher.hash(password);
           InternalCredential credential = new InternalCredential(username, passwordHash);
           internalCredentialRepository.create(ctx, credential);
           return null;
