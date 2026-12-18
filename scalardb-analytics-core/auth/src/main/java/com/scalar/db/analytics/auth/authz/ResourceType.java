@@ -9,16 +9,16 @@ package com.scalar.db.analytics.auth.authz;
  * product registers its resource types in an {@link AuthorizationRegistry}. A resource type is
  * identified by its qualified name, such as {@code physical_catalog:TABLE}.
  *
- * @param category the category the type belongs to
- * @param name the name of the type within its category
+ * @param prefix the prefix of the type's name
+ * @param name the name of the type under its prefix
  */
-public record ResourceType(ResourceCategory category, String name) {
+public record ResourceType(NamePrefix prefix, String name) {
   public ResourceType {
     LocalNames.check("resource type", name);
   }
 
-  /** Returns the name qualified by the category, such as {@code physical_catalog:TABLE}. */
+  /** Returns the name qualified by the prefix, such as {@code physical_catalog:TABLE}. */
   public String qualifiedName() {
-    return category.qualify(name);
+    return prefix.qualify(name);
   }
 }

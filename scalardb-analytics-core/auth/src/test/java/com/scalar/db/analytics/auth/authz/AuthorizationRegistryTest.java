@@ -4,13 +4,13 @@
  */
 package com.scalar.db.analytics.auth.authz;
 
-import static com.scalar.db.analytics.auth.authz.TestAuthorizationModel.CATEGORY;
 import static com.scalar.db.analytics.auth.authz.TestAuthorizationModel.DELETE_FOLDER;
 import static com.scalar.db.analytics.auth.authz.TestAuthorizationModel.DOCUMENT;
 import static com.scalar.db.analytics.auth.authz.TestAuthorizationModel.FOLDER;
 import static com.scalar.db.analytics.auth.authz.TestAuthorizationModel.FOLDER_ADMIN;
 import static com.scalar.db.analytics.auth.authz.TestAuthorizationModel.FOLDER_READ;
 import static com.scalar.db.analytics.auth.authz.TestAuthorizationModel.NO_NAMES;
+import static com.scalar.db.analytics.auth.authz.TestAuthorizationModel.PREFIX;
 import static com.scalar.db.analytics.auth.authz.TestAuthorizationModel.READ_FOLDER;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -25,7 +25,7 @@ class AuthorizationRegistryTest {
   private static final RequirementResolver NONE = (resources, action) -> Map.of();
 
   @Test
-  void qualifiedNames_shouldBeFormedFromTheCategory() {
+  void qualifiedNames_shouldBeFormedFromThePrefix() {
     assertThat(FOLDER.qualifiedName()).isEqualTo("test:FOLDER");
     assertThat(READ_FOLDER.qualifiedName()).isEqualTo("test:ReadFolder");
     assertThat(FOLDER_READ.qualifiedName()).isEqualTo("test:FOLDER_READ");
@@ -73,22 +73,22 @@ class AuthorizationRegistryTest {
     assertThatThrownBy(
             () ->
                 AuthorizationRegistry.builder()
-                    .category(CATEGORY)
+                    .prefix(PREFIX)
                     .resourceType(FOLDER, NONE, NO_NAMES)
-                    .resourceType(new ResourceType(CATEGORY, "FOLDER"), NONE, NO_NAMES)
+                    .resourceType(new ResourceType(PREFIX, "FOLDER"), NONE, NO_NAMES)
                     .build())
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("Duplicate name: test:FOLDER");
   }
 
   @Test
-  void sameNameInAnotherCategory_shouldBeAccepted() {
-    ResourceType other = new ResourceType(new ResourceCategory("other"), "FOLDER");
+  void sameNameUnderAnotherPrefix_shouldBeAccepted() {
+    ResourceType other = new ResourceType(new NamePrefix("other"), "FOLDER");
 
     AuthorizationRegistry registry =
         new TestAuthorizationModel()
             .registryBuilder()
-            .category(other.category())
+            .prefix(other.prefix())
             .resourceType(other, NONE, NO_NAMES)
             .build();
 
@@ -96,16 +96,15 @@ class AuthorizationRegistryTest {
   }
 
   @Test
-  void duplicateCategory_shouldBeRejected() {
-    assertThatThrownBy(
-            () -> new TestAuthorizationModel().registryBuilder().category(CATEGORY).build())
+  void duplicatePrefix_shouldBeRejected() {
+    assertThatThrownBy(() -> new TestAuthorizationModel().registryBuilder().prefix(PREFIX).build())
         .isInstanceOf(IllegalStateException.class)
-        .hasMessageContaining("Duplicate category: test");
+        .hasMessageContaining("Duplicate prefix: test");
   }
 
   @Test
-  void resourceTypeOfUnregisteredCategory_shouldBeRejected() {
-    ResourceType other = new ResourceType(new ResourceCategory("other"), "FOLDER");
+  void resourceTypeOfUnregisteredPrefix_shouldBeRejected() {
+    ResourceType other = new ResourceType(new NamePrefix("other"), "FOLDER");
 
     assertThatThrownBy(
             () ->
@@ -114,7 +113,7 @@ class AuthorizationRegistryTest {
                     .resourceType(other, NONE, NO_NAMES)
                     .build())
         .isInstanceOf(IllegalStateException.class)
-        .hasMessageContaining("unregistered category: other");
+        .hasMessageContaining("unregistered prefix: other");
   }
 
   @Test
@@ -171,11 +170,10 @@ class AuthorizationRegistryTest {
 
   @Test
   void namesThatBreakTheRules_shouldBeRejected() {
-    assertThatThrownBy(() -> new ResourceCategory("Physical"))
+    assertThatThrownBy(() -> new NamePrefix("Physical"))
         .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> new ResourceCategory("a:b"))
-        .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> new ResourceType(CATEGORY, "x:FOLDER"))
+    assertThatThrownBy(() -> new NamePrefix("a:b")).isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> new ResourceType(PREFIX, "x:FOLDER"))
         .isInstanceOf(IllegalArgumentException.class);
     assertThatThrownBy(() -> new Action("", FOLDER)).isInstanceOf(IllegalArgumentException.class);
     assertThatThrownBy(() -> new Permission(UUID.randomUUID(), "READ ME", FOLDER, Set.of()))

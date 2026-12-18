@@ -18,7 +18,7 @@ import java.util.UUID;
 /**
  * The resource types, actions, and permissions that authorization knows, with the requirement
  * resolver and the name resolver of each resource type. A product registers those of the resource
- * categories it uses when it assembles the catalog; the registry is immutable once built.
+ * prefixes it owns when it assembles the catalog; the registry is immutable once built.
  *
  * <p>Resource types, actions, and permissions are unique by qualified name, and permissions also by
  * ID.
@@ -92,7 +92,7 @@ public final class AuthorizationRegistry {
 
   /** Builds an {@link AuthorizationRegistry}. */
   public static final class Builder {
-    private final Set<ResourceCategory> categories = new LinkedHashSet<>();
+    private final Set<NamePrefix> prefixes = new LinkedHashSet<>();
     private final Map<ResourceType, Resolvers> resolvers = new LinkedHashMap<>();
     private final Set<Action> actions = new LinkedHashSet<>();
     private final Map<UUID, Permission> permissions = new LinkedHashMap<>();
@@ -102,19 +102,19 @@ public final class AuthorizationRegistry {
     private Builder() {}
 
     /**
-     * Registers a resource category. A category is registered once, by the module that owns its
-     * resource types, so that two modules cannot share one category by accident.
+     * Registers a name prefix. A prefix is registered once, by the module that owns the resource
+     * types under it, so that two modules cannot share one prefix by accident.
      */
-    public Builder category(ResourceCategory category) {
-      if (!categories.add(category)) {
-        errors.add("Duplicate category: " + category.name());
+    public Builder prefix(NamePrefix prefix) {
+      if (!prefixes.add(prefix)) {
+        errors.add("Duplicate prefix: " + prefix.name());
       }
       return this;
     }
 
     /**
-     * Registers a resource type of a registered category with the resolvers of its requirements and
-     * of its names.
+     * Registers a resource type under a registered prefix with the resolvers of its requirements
+     * and of its names.
      */
     public Builder resourceType(
         ResourceType resourceType,
@@ -155,18 +155,18 @@ public final class AuthorizationRegistry {
     /**
      * Builds the registry.
      *
-     * @throws IllegalStateException if a registration is a duplicate or refers to a category,
+     * @throws IllegalStateException if a registration is a duplicate or refers to a prefix,
      *     resource type, or action that is not registered
      */
     public AuthorizationRegistry build() {
       List<String> problems = new ArrayList<>(errors);
       for (ResourceType resourceType : resolvers.keySet()) {
-        if (!categories.contains(resourceType.category())) {
+        if (!prefixes.contains(resourceType.prefix())) {
           problems.add(
               "Resource type "
                   + resourceType.qualifiedName()
-                  + " has an unregistered category: "
-                  + resourceType.category().name());
+                  + " has an unregistered prefix: "
+                  + resourceType.prefix().name());
         }
       }
       for (Action action : actions) {

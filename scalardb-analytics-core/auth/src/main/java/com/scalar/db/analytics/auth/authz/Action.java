@@ -10,7 +10,7 @@ package com.scalar.db.analytics.auth.authz;
  * resource type decides what that requires. An action is identified by its qualified name, such as
  * {@code physical_catalog:GetTable}.
  *
- * @param name the name of the action within the category of its resource type
+ * @param name the name of the action under the prefix of its resource type
  * @param resourceType the type of the resources the action applies to
  */
 public record Action(String name, ResourceType resourceType) {
@@ -18,9 +18,9 @@ public record Action(String name, ResourceType resourceType) {
     LocalNames.check("action", name);
   }
 
-  /** Returns the name qualified by the category, such as {@code physical_catalog:GetTable}. */
+  /** Returns the name qualified by the prefix, such as {@code physical_catalog:GetTable}. */
   public String qualifiedName() {
-    return resourceType.category().qualify(name);
+    return resourceType.prefix().qualify(name);
   }
 
   /**

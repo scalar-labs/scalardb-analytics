@@ -227,7 +227,7 @@ class AuthorizationServiceImplTest {
       ResourceRef b = folder(UUID.randomUUID());
       AuthorizationRegistry registry =
           AuthorizationRegistry.builder()
-              .category(TestAuthorizationModel.CATEGORY)
+              .prefix(TestAuthorizationModel.PREFIX)
               .resourceType(
                   TestAuthorizationModel.FOLDER,
                   (resources, action) -> {
@@ -402,7 +402,7 @@ class AuthorizationServiceImplTest {
       ResourceRef b = folder(UUID.randomUUID());
       AuthorizationRegistry registry =
           AuthorizationRegistry.builder()
-              .category(TestAuthorizationModel.CATEGORY)
+              .prefix(TestAuthorizationModel.PREFIX)
               .resourceType(
                   TestAuthorizationModel.FOLDER,
                   (resources, action) ->
