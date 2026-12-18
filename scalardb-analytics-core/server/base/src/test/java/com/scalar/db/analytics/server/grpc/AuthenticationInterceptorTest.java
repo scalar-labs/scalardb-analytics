@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import com.scalar.db.analytics.api.error.AnalyticsErrorCode;
 import com.scalar.db.analytics.api.error.AnalyticsException;
+import com.scalar.db.analytics.auth.authn.TokenValidationUseCase;
 import com.scalar.db.analytics.grpc.generated.auth.v1.AuthServiceGrpc;
 import com.scalar.db.analytics.grpc.generated.auth.v1.AuthenticateWithPasswordRequest;
 import com.scalar.db.analytics.grpc.generated.auth.v1.AuthenticateWithPasswordResponse;
@@ -17,7 +18,6 @@ import com.scalar.db.analytics.grpc.generated.catalog.v1.Catalog;
 import com.scalar.db.analytics.grpc.generated.catalog.v1.CatalogServiceGrpc;
 import com.scalar.db.analytics.grpc.generated.catalog.v1.CreateCatalogRequest;
 import com.scalar.db.analytics.grpc.generated.catalog.v1.CreateCatalogResponse;
-import com.scalar.db.analytics.usecase.auth.TokenValidationUseCase;
 import io.grpc.CallOptions;
 import io.grpc.Channel;
 import io.grpc.ClientCall;

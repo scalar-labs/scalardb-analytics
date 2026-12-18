@@ -11,11 +11,11 @@ import static org.mockito.Mockito.when;
 
 import com.scalar.db.analytics.api.auth.PasswordBackendType;
 import com.scalar.db.analytics.api.error.AnalyticsErrorCode;
+import com.scalar.db.analytics.auth.authz.AuthorizationService;
 import com.scalar.db.analytics.grpc.generated.auth.v1.CreateInternalBackendUserRequest;
 import com.scalar.db.analytics.grpc.generated.auth.v1.DeleteInternalBackendUserRequest;
 import com.scalar.db.analytics.grpc.generated.auth.v1.InternalUserDirectoryServiceGrpc;
 import com.scalar.db.analytics.grpc.generated.error.v1.AnalyticsError;
-import com.scalar.db.analytics.service.authz.AuthorizationService;
 import io.grpc.Context;
 import io.grpc.Contexts;
 import io.grpc.ManagedChannel;

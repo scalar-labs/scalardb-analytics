@@ -7,7 +7,7 @@ package com.scalar.db.analytics.repository.impl.spring.repository.auth;
 import static com.scalar.db.analytics.repository.impl.spring.constants.EntityTypes.USER;
 
 import com.scalar.db.analytics.api.auth.AuthUser;
-import com.scalar.db.analytics.repository.auth.AuthUserRepository;
+import com.scalar.db.analytics.auth.AuthUserRepository;
 import com.scalar.db.analytics.repository.impl.spring.exception.SpringDataJdbcErrorMapper;
 import com.scalar.db.analytics.repository.impl.spring.repository.jdbc.auth.UserEntity;
 import com.scalar.db.analytics.repository.impl.spring.repository.jdbc.auth.UserJdbcRepository;

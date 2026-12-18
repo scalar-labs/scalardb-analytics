@@ -9,7 +9,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.scalar.db.analytics.domain.authz.Role;
+import com.scalar.db.analytics.auth.authz.Role;
+import com.scalar.db.analytics.auth.authz.RoleUseCase;
 import com.scalar.db.analytics.grpc.generated.auth.v1.CreateRoleRequest;
 import com.scalar.db.analytics.grpc.generated.auth.v1.CreateRoleResponse;
 import com.scalar.db.analytics.grpc.generated.auth.v1.DeleteRoleRequest;
@@ -19,7 +20,6 @@ import com.scalar.db.analytics.grpc.generated.auth.v1.ListRolesRequest;
 import com.scalar.db.analytics.grpc.generated.auth.v1.ListRolesResponse;
 import com.scalar.db.analytics.grpc.generated.auth.v1.RevokeRoleRequest;
 import com.scalar.db.analytics.grpc.generated.auth.v1.RoleServiceGrpc;
-import com.scalar.db.analytics.usecase.authz.RoleUseCase;
 import io.grpc.Channel;
 import io.grpc.Context;
 import io.grpc.Contexts;

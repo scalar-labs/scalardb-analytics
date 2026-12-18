@@ -4,8 +4,8 @@
  */
 package com.scalar.db.analytics.server.auth;
 
-import com.scalar.db.analytics.usecase.auth.BackendAuthResult;
-import com.scalar.db.analytics.usecase.auth.BackendTokenStore;
+import com.scalar.db.analytics.auth.authn.BackendAuthResult;
+import com.scalar.db.analytics.auth.authn.BackendTokenStore;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;

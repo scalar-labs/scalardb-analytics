@@ -31,7 +31,7 @@ java {
 dependencies {
     implementation(project(":lib"))
     implementation(project(":api"))
-    implementation(project(":domain"))
+    implementation(project(":auth"))
     implementation(project(":repository"))
     implementation(project(":repository-transaction"))
 
@@ -81,7 +81,7 @@ testing.suites {
                 implementation(project())
                 implementation(project(":lib"))
                 implementation(project(":api"))
-                implementation(project(":domain"))
+                implementation(project(":auth"))
                 implementation(project(":repository"))
                 implementation(project(":repository-transaction"))
                 implementation(libs.spring.boot.starter.test)
