@@ -81,16 +81,8 @@ A patch release is also needed when only the Enterprise repository has fixes: it
 2. Merge the fixes into `release/X.Y` (backport from `main` when the fix also applies there).
 3. Add the `## [vX.Y.Z] - YYYY-MM-DD` section and its compare link to `CHANGELOG.md` on that branch.
 4. Merge `build: release X.Y.Z`, setting `VERSION` and the ScalarDB dependency to `X.Y.Z`.
-5. Create and push the annotated tag `vX.Y.Z`.
-6. **Restore the `latest` tag of both images** when `X.Y` is not the newest line. `release.yaml` runs `make release` in `docker/cli` and `docker/server`, which pushes `latest` for every tag, so a patch for an older line moves `latest` of both images back to that line until #154 is fixed. After `release.yaml` succeeds, point them at the newest release again (the image tag has no `v` prefix, for example `3.21.0`):
-   ```bash
-   for image in scalardb-analytics-cli scalardb-analytics-server; do
-     docker buildx imagetools create \
-       -t ghcr.io/scalar-labs/$image:latest \
-       ghcr.io/scalar-labs/$image:<newest-version>
-   done
-   ```
-7. Hand over to the Enterprise release.
+5. Create and push the annotated tag `vX.Y.Z`. A patch for an older line does not move the images' `latest` tag (section 8).
+6. Hand over to the Enterprise release.
 
 ## 6. Returning `main` to the next SNAPSHOT
 
@@ -116,7 +108,7 @@ Triggered by pushing a tag matching `v[0-9]+.[0-9]+.[0-9]+`:
 |-----|--------|
 | `verify-version` | Fails unless the tag equals `v` + `VERSION`. Every publishing job waits for it |
 | `release-to-maven-central` | The Spark assembly `scalardb-analytics-spark-all-<spark>_<scala>` via `mill sparkAll.__.publishSonatypeCentral` |
-| `release-to-ghcr` | The CLI and server images to GHCR |
+| `release-to-ghcr` | The CLI and server images to GHCR. It moves `latest` only when the tag is the highest released version, so a patch for an older line leaves `latest` on the newest release. Every maintained release branch carries the same check |
 | `create-github-release` | GitHub release with the changelog section as notes, the CLI fat JAR, and the generated `scalardb-analytics-status-codes.mdx` |
 
 The workflows need `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `MAVEN_CENTRAL_GPG_PASSPHRASE`, `MAVEN_CENTRAL_GPG_SECRET_KEY` and `CR_PAT` on this repository.
