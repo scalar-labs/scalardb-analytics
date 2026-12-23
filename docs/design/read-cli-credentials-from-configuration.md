@@ -27,6 +27,12 @@ such as `user create` and `internal-backend create`, take it from an interactive
 - **Sufficiency**: environment variables already serve one-off invocations, scripts, and CI
   pipelines without that exposure.
 
+## Alternatives
+
+- **Command-line options for the username and password.** Convenient for one-off commands, but the
+  password is exposed in process listings and shell history, and credentials would be the only
+  client setting given as options.
+
 ## Consequences
 
 Signing in for a single ad-hoc command requires setting environment variables or editing the

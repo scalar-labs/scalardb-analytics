@@ -19,11 +19,13 @@ it is meaningful only on resources of that type. The Java enums are the source o
 permission and resource type has a deterministic UUID derived from its name, which the stored grants
 reference, so renaming an enum value is a breaking change.
 
-Permissions do not include one another: `CATALOG_ADMIN` does not imply `CATALOG_READ`. Inheritance
-through the resource hierarchy is not stored either. Instead, each operation declares, for every
-level of the target's ancestry, which permissions are enough (`PermissionRequirement`), and the
-requirements are combined with OR. They are declared next to each operation in `usecase-impl`, which
-is the canonical list.
+Permissions do not include one another, and inheritance through the resource hierarchy is not
+stored either. Instead, each operation declares, for every level of the target's ancestry, which
+permissions are enough (`PermissionRequirement`), and the requirements are combined with OR. They
+are declared next to each operation in `usecase-impl`, which is the canonical list. A broader
+permission still allows a narrower operation because the operation lists it: `CATALOG_ADMIN` does
+not imply `CATALOG_READ`, but every operation that `CATALOG_READ` allows on a catalog also accepts
+`CATALOG_ADMIN`.
 
 ## Grants and roles
 

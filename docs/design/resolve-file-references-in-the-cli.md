@@ -29,6 +29,14 @@ with all references already resolved.
 - Expanding only one level keeps configuration dependencies explicit; nested references had no
   practical use case that justified the added complexity.
 
+## Alternatives
+
+- **Resolve references on the server or in the Spark driver.** Secrets would not be stored in the
+  payload, but the referenced files would have to exist where the server or Spark runs, and the
+  stored payload would no longer be self-contained.
+- **Substitute references as text before parsing the JSON.** Simpler to implement, but a file's
+  contents would need escaping to stay valid JSON and could not supply structured values.
+
 ## Consequences
 
 Secrets supplied through a referenced file are stored in the metadata store like any other payload

@@ -27,6 +27,14 @@ when signing in as the `x-user-id` header together with the token
 - Looking tokens up by partition and clustering key avoids a secondary index on `token`, whose
   performance and consistency trade-offs in ScalarDB are unnecessary here.
 
+## Alternatives
+
+- **Several tokens per user, removed by a purge job.** This would allow concurrent sessions, but
+  needs the purge described above, together with the auxiliary table or single-partition design
+  that finding expired tokens requires.
+- **Look tokens up by the token alone through a secondary index.** Clients would not need to send
+  `x-user-id`, at the cost of the secondary-index trade-offs described above.
+
 ## Consequences
 
 - A user cannot keep concurrent sessions, for example from two machines: signing in on one ends

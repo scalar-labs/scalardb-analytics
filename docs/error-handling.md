@@ -75,8 +75,9 @@ In the SDK, `GrpcExceptionMapper` is the only place that turns a gRPC or runtime
 
 Whether an error may be retried is decided once, by its category: `RETRYABLE_SERVER_ERROR` means
 the operation is safe to execute again automatically and retrying may succeed. The server's status
-mapping turns those codes into `UNAVAILABLE`, and the SDK's gRPC retry policy retries
-`UNAVAILABLE` with exponential backoff (see [Architecture](architecture.md#clients)). There is no
+mapping turns those codes into `UNAVAILABLE`. The SDK's gRPC retry policy (`RetryConfig`) retries
+`UNAVAILABLE`, and also `DEADLINE_EXCEEDED` and `RESOURCE_EXHAUSTED`, which come from the transport
+rather than from an error code, with exponential backoff (see [Architecture](architecture.md#clients)). There is no
 retry loop in the SDK or in application code on top of that: by the time an `AnalyticsException`
 reaches application code, the transport has already given up, and retrying again would multiply
 attempts.

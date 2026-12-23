@@ -29,7 +29,8 @@ Put a claim in the top-level documentation when it is established, stable enough
 needed to understand ownership, dependencies, invariants, or an important end-to-end flow. Put it
 under `design/` only when it answers one question that could reasonably have had another answer and
 its rationale will help future developers protect or reconsider the choice. Name a design file
-after its question or answer, not with a number.
+after its question or answer, not with a number, and list it in the design decisions table of
+[`architecture.md`](architecture.md#design-decisions).
 
 Each settled claim has one canonical home. Other documents may summarize it only as needed for
 their own mental model and should link to that home. Rewrite or remove superseded material instead

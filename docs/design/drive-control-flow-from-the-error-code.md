@@ -15,7 +15,8 @@ metadata never drives control flow.
 
 Retryability is decided in the domain and executed by the transport. A code in
 `RETRYABLE_SERVER_ERROR` must be safe to retry automatically, not merely transient. The server maps
-every such code to the gRPC status `UNAVAILABLE`, and the SDK's gRPC retry policy retries it. The SDK
+every such code to the gRPC status `UNAVAILABLE`, and the SDK's gRPC retry policy retries it, along
+with the transport statuses `DEADLINE_EXCEEDED` and `RESOURCE_EXHAUSTED`. The SDK
 has no application-level retry loop, and failures that the transport already retried without a
 structured error become non-retryable client-side codes
 (see [Error handling](../error-handling.md#retry)).

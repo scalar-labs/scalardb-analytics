@@ -38,6 +38,16 @@ The behavior of the check is described in
 - **Opt-in**: delegation changes who controls access to existing resources, so operators must
   enable it knowingly.
 
+## Alternatives
+
+- **Evaluate Analytics entries alongside ScalarDB privileges**, allowing access when either system
+  allows it, or only when both do. Either way, administrators maintain grants for the same
+  resources in two systems, and the effective access is harder to explain than one authoritative
+  answer.
+- **Synchronize grants between the two systems**, so that Analytics entries mirror ScalarDB
+  privileges. This keeps evaluation local, but needs a synchronization mechanism, and access is
+  wrong whenever the copy lags behind or diverges from ScalarDB Cluster.
+
 ## Consequences
 
 - Access to delegated resources depends on ScalarDB Cluster being reachable; when it is not, the

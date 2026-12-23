@@ -11,7 +11,9 @@ that work, and they meet only through the catalog's gRPC API:
   registered data sources.
 
 The catalog server never reads table data, and the Spark connector never writes catalog metadata.
-For the product-level design, see the
+Why the catalog is a separate server rather than embedded in the query engine is recorded in
+[Run the catalog as a separate server](design/run-the-catalog-as-a-separate-server.md). For the
+product-level design, see the
 [official design document](https://scalardb.scalar-labs.com/docs/latest/scalardb-analytics/design/).
 
 ## Core concepts
@@ -37,25 +39,42 @@ Catalog
 
 ## Catalog server structure
 
-The catalog server is a layered Spring Boot application. Each layer depends only on the layers
-below it, and infrastructure is reached through interfaces that inner layers define:
+The catalog server is a Spring Boot application. Its modules do not form a strict stack: the use
+cases and the domain services depend on interfaces (`usecase`, `repository`, `schema-resolver`),
+and only `server/base`, which wires the application together, depends on the implementations.
+The graph below shows the main-code dependencies between the server modules; every module also
+depends on `api` and `lib`, and those edges are left out:
 
-```text
-server/base   gRPC services, interceptors, configuration, dependency injection
-     │
-usecase-impl  one use case per operation: authorization, transactions, orchestration
-     │        (implements the interfaces in usecase)
-service       domain services such as authorization
-     │
-repository    data-access interfaces (implemented by repository-impl-spring-data-jdbc)
-     │
-domain        server-internal domain objects
-     │
-api           models, error codes, and codecs shared with clients
+```mermaid
+flowchart TD
+  base["server/base<br/>gRPC services, interceptors, configuration, dependency injection"]
+  usecase["usecase<br/>use case interfaces"]
+  usecaseImpl["usecase-impl<br/>one use case per operation: authorization, transactions, orchestration"]
+  service["service<br/>domain services such as authorization"]
+  repository["repository<br/>data-access interfaces"]
+  repositoryImpl["repository-impl-spring-data-jdbc<br/>data access through ScalarDB SQL"]
+  schemaResolver["schema-resolver<br/>SchemaResolver contract"]
+  datasource["datasource-jdbc, datasource-scalardb<br/>schema readers"]
+  grpc["grpc<br/>Protocol Buffers contract and mappers"]
+  domain["domain<br/>server-internal domain objects"]
+
+  base --> usecase & usecaseImpl & service & repositoryImpl & schemaResolver & datasource & grpc
+  usecaseImpl --> usecase & service & repository & schemaResolver
+  service --> repository
+  repositoryImpl --> repository
+  datasource --> schemaResolver
+  usecase & usecaseImpl & service & repository & repositoryImpl --> domain
 ```
 
-- `api` and `lib` are shared with clients. They target Java 8 and must not depend on server
-  modules, gRPC, or Spring.
+`server/base` also depends on `repository` and `domain` directly; those two edges are left out to
+keep the graph readable.
+
+- `api` holds the models, error codes, and codecs shared with clients. `lib` holds small,
+  dependency-free utilities such as functional interfaces that may throw. Both target Java 8 and
+  must not depend on server modules, gRPC, or Spring; a new utility that any module may use goes in
+  `lib`.
+- `grpc-common` holds the client-side gRPC plumbing (channel creation, TLS configuration, health
+  checks) shared by `client-sdk` and the CLI. It targets Java 8, and the server does not use it.
 - `grpc` holds the Protocol Buffers contract and the MapStruct mappers between protobuf messages
   and `api` models. Both the server and the client SDK depend on it.
 - `schema-resolver` defines `SchemaResolver`, the contract for resolving the structure of a data
@@ -66,12 +85,15 @@ api           models, error codes, and codecs shared with clients
   its own `SchemaResolver` instead (see [Data sources](data-sources.md)).
 - `repository-impl-spring-data-jdbc` stores catalog metadata, whose tables are defined for
   ScalarDB. ScalarDB has no foreign keys or cascading deletes, so use cases enforce referential
-  integrity themselves.
+  integrity themselves. Why the metadata is stored in ScalarDB is recorded in
+  [Store catalog metadata in ScalarDB](design/store-catalog-metadata-in-scalardb.md).
 
 Use cases own authorization: each operation checks the caller's permissions before it returns
 protected results or makes a change, and list operations filter their results the same way. An
 operation may read the resource and its ancestors first, because the check needs them to know
-which permissions apply. The gRPC layer only translates messages and errors.
+which permissions apply. The gRPC layer only translates messages and errors. Why authorization
+lives in use cases rather than in the gRPC layer is recorded in
+[Authorize in use cases](design/authorize-in-use-cases.md).
 
 ## Clients
 
@@ -83,8 +105,11 @@ and retries, and converts every failure into an `AnalyticsException`. The **CLI*
 
 The SDK retries transient gRPC failures (`UNAVAILABLE`, `DEADLINE_EXCEEDED`,
 `RESOURCE_EXHAUSTED`) by default, so any RPC may reach the server more than once for one client
-call. **Every RPC must therefore be idempotent**: receiving the same request again must produce the
-same result.
+call. **Every RPC must therefore be idempotent** in its final state: receiving the same request
+again must leave the catalog as receiving it once would. The response may differ: a repeated create
+reports that the entity already exists, and a repeated delete finds nothing to delete. How RPCs meet
+this, and why the server does not deduplicate requests, is recorded in
+[Make retried RPCs leave the same state](design/make-retried-rpcs-leave-the-same-state.md).
 
 ## Spark connector
 
@@ -96,20 +121,19 @@ several Spark and Scala versions; see the [Spark module README](../scalardb-anal
 
 ## Representative flow: register a data source
 
-1. The CLI reads the provider payload, expands `${file:...}` references, and sends it with the
-   catalog and data source names (see [Data sources](data-sources.md)).
-2. The SDK attaches the access token and calls `DataSourceService.Register`.
-3. The authentication interceptor validates the token
-   (see [Authentication](authentication.md)).
-4. The gRPC service decodes the payload into a provider object through the request mapper and
-   calls the use case.
-5. The use case checks that the caller holds `CATALOG_WRITE` or `CATALOG_ADMIN` on the catalog
+This flow follows one request across the boundaries of the architectural units. The details of
+registration itself are in [Data sources](data-sources.md#registration).
+
+1. The CLI sends the provider payload with the catalog and data source names; the SDK attaches the
+   access token and calls `DataSourceService.Register`.
+2. The authentication interceptor validates the token (see [Authentication](authentication.md)).
+3. The gRPC service decodes the payload into a provider object and calls the use case.
+4. The use case checks the caller's permission on the catalog
    (see [Authorization](authorization.md)).
-6. The data source service resolves the structure of the source through the `SchemaResolver`. The
-   server's default connects to the source to discover its namespaces, tables, and columns (or uses
-   the supplied schema). The service then stores everything in one transaction.
-7. Any failure surfaces as an `AnalyticsException` that the server encodes into the gRPC status
-   and the SDK decodes again (see [Error handling](error-handling.md)).
+5. The use case resolves the structure of the source and stores it in one transaction
+   (see [Data sources](data-sources.md#registration)).
+6. Any failure surfaces as an `AnalyticsException`, which crosses the gRPC boundary as a status
+   (see [Error handling](error-handling.md)).
 
 ## Architectural units
 
@@ -120,4 +144,22 @@ several Spark and Scala versions; see the [Spark module README](../scalardb-anal
 | [Authorization](authorization.md) | How permissions, roles, and ScalarDB Cluster delegation are implemented and checked |
 | [Error handling](error-handling.md) | The single error code taxonomy and how errors cross the gRPC boundary |
 
-Design decisions that shape these units are recorded under [`design/`](design/).
+## Design decisions
+
+Each record under [`design/`](design/) answers one design question that shapes the system or one
+of the units above:
+
+| Scope | Record | Question |
+| --- | --- | --- |
+| System | [Run the catalog as a separate server](design/run-the-catalog-as-a-separate-server.md) | Is the catalog embedded in the query engine or run as a separate server? |
+| System | [Store catalog metadata in ScalarDB](design/store-catalog-metadata-in-scalardb.md) | Where is catalog metadata stored? |
+| System | [Make retried RPCs leave the same state](design/make-retried-rpcs-leave-the-same-state.md) | What must an RPC guarantee when a retry delivers the same request again? |
+| Data sources | [Serialize each provider with its own codec](design/serialize-each-provider-with-its-own-codec.md) | How are provider payloads converted between JSON and provider objects? |
+| Data sources | [Resolve file references in the CLI](design/resolve-file-references-in-the-cli.md) | Where are `${file:<path>}` references replaced with file contents? |
+| Authentication | [Keep one access token per user](design/keep-one-access-token-per-user.md) | How many access tokens can a user hold at once? |
+| Authentication | [Read CLI credentials from configuration](design/read-cli-credentials-from-configuration.md) | How does the CLI accept the credentials it signs in with? |
+| Authorization | [Authorize in use cases](design/authorize-in-use-cases.md) | In which layer are operations authorized? |
+| Authorization | [Delegate ScalarDB resource authorization to ScalarDB Cluster](design/delegate-scalardb-resource-authorization.md) | Which system decides access to the namespaces and tables of ScalarDB data sources? |
+| Error handling | [Define error codes per user action](design/define-error-codes-per-user-action.md) | What does one error code represent? |
+| Error handling | [Drive control flow from the error code](design/drive-control-flow-from-the-error-code.md) | What decides how code reacts to an error? |
+| Error handling | [Use an unchecked AnalyticsException](design/use-an-unchecked-analytics-exception.md) | Is `AnalyticsException` checked or unchecked? |
