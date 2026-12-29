@@ -12,7 +12,7 @@ Error codes follow the ScalarDB convention: `DB-ANALYTICS-NNNNN`
 
 - `1xxxx` — User errors (invalid input, permission denied, authentication)
 - `3xxxx` — Internal/operational errors (300xx retryable, 301xx non-retryable)
-- `4xxxx` — Client-side errors (transport failures detected by the SDK before a structured server error was received; never emitted by the server)
+- `4xxxx` — Client-side errors (failures the SDK detects without a structured server error it can use: transport failures, or a server error code it does not recognize; never emitted by the server)
 
 ### Error Categories
 
@@ -23,7 +23,7 @@ Each error code carries an `ErrorCategory` that drives SDK control flow:
 | `USER_ERROR` | User's input or request is the problem | Propagate to caller immediately |
 | `RETRYABLE_SERVER_ERROR` | Server-side transient failure that is **safe to automatically retry** (idempotent / side-effect-safe) | Retried by the gRPC transport: every retryable code maps to `UNAVAILABLE`, which the gRPC retry policy (and status-aware proxies/meshes) retries with backoff. There is no separate SDK-side retry loop. |
 | `NON_RETRYABLE_SERVER_ERROR` | Server-side persistent failure | Propagate to caller immediately |
-| `CLIENT_ERROR` | Failure detected client-side before a structured server error was received (transport failure). Produced only by the SDK; never emitted by the server | Propagate to caller immediately (transport-transient retries already happen at the gRPC layer) |
+| `CLIENT_ERROR` | Failure detected client-side without a structured server error the SDK can use (transport failure, or a server error code this SDK does not recognize). Produced only by the SDK; never emitted by the server | Propagate to caller immediately (transport-transient retries already happen at the gRPC layer) |
 
 ### Reauthentication
 
@@ -144,13 +144,14 @@ Raised when an operation refers to an entity that must exist, such as the role i
 
 ### 400xx — Client-side Errors
 
-Produced only by the SDK (`GrpcExceptionMapper`) when a request terminates before a structured `AnalyticsError` is received. The server never emits these; `mapToGrpcStatus` rejects them.
+Produced only by the SDK (`GrpcExceptionMapper`) when a request terminates before a structured `AnalyticsError` is received, or when the received `AnalyticsError` carries a code this SDK does not recognize. The server never emits these; `mapToGrpcStatus` rejects them.
 
 | Error Code | Name | Mapped From (gRPC status, detail-less) | Category | Reauth | Description |
 |------------|------|----------------------------------------|----------|--------|-------------|
 | `DB-ANALYTICS-40000` | `SERVER_UNREACHABLE` | `UNAVAILABLE` | CLIENT_ERROR | No | The server could not be reached |
 | `DB-ANALYTICS-40001` | `REQUEST_TIMEOUT` | `DEADLINE_EXCEEDED` | CLIENT_ERROR | No | The request timed out |
 | `DB-ANALYTICS-40002` | `CLIENT_INTERNAL_ERROR` | any other status / non-gRPC exception | CLIENT_ERROR | No | Unexpected client-side error |
+| `DB-ANALYTICS-40003` | `UNRECOGNIZED_SERVER_ERROR` | an `AnalyticsError` detail with an unknown code (any status) | CLIENT_ERROR | No | The server returned an error code this client does not recognize; the original code is kept in the `server_error_code` metadata |
 
 ### Non-AnalyticsException Mappings
 
