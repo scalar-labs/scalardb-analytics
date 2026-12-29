@@ -149,7 +149,7 @@ public class ScalarDbGrantEvaluator<T extends RepositoryTransactionContext>
     if (!action.equals(PhysicalCatalogActions.GET_NAMESPACE)
         && !action.equals(PhysicalCatalogActions.GET_TABLE)) {
       throw new IllegalArgumentException(
-          "No ScalarDB Cluster privilege is mapped to action " + action.name());
+          "No ScalarDB Cluster privilege is mapped to action " + action.qualifiedName());
     }
     Optional<PrivilegeCheck> maybeCheck =
         txManager.withTransaction(

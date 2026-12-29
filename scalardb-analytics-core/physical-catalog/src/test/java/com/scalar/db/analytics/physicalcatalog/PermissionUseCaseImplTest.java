@@ -27,21 +27,24 @@ import com.scalar.db.analytics.api.model.datasource.provider.rdbms.PostgreSql;
 import com.scalar.db.analytics.auth.AuthUserRepository;
 import com.scalar.db.analytics.auth.authz.AccessControlEntry;
 import com.scalar.db.analytics.auth.authz.AccessControlEntryRepository;
+import com.scalar.db.analytics.auth.authz.AuthorizationRegistry;
 import com.scalar.db.analytics.auth.authz.AuthorizationService;
 import com.scalar.db.analytics.auth.authz.EffectivePermission;
 import com.scalar.db.analytics.auth.authz.GranteeType;
 import com.scalar.db.analytics.auth.authz.PermissionSource;
-import com.scalar.db.analytics.auth.authz.ResourceNames;
+import com.scalar.db.analytics.auth.authz.ResourcePath;
 import com.scalar.db.analytics.auth.authz.Role;
 import com.scalar.db.analytics.auth.authz.RoleAssignment;
 import com.scalar.db.analytics.auth.authz.RoleAssignmentRepository;
 import com.scalar.db.analytics.auth.authz.RoleRepository;
 import com.scalar.db.analytics.repository.transaction.RepositoryTransactionContext;
 import com.scalar.db.analytics.repository.transaction.RepositoryTransactionManager;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -86,7 +89,15 @@ class PermissionUseCaseImplTest {
             tableRepository,
             authUserRepository,
             txManager,
-            authorizationService);
+            authorizationService,
+            new PhysicalCatalogRequirementResolvers<>(
+                    catalogRepository,
+                    dataSourceRepository,
+                    namespaceRepository,
+                    tableRepository,
+                    txManager)
+                .registerTo(AuthorizationRegistry.builder())
+                .build());
 
     lenient().when(txManager.single()).thenReturn(txContext);
     lenient()
@@ -223,7 +234,7 @@ class PermissionUseCaseImplTest {
                 assertThat(e.getErrorCode())
                     .isEqualTo(AnalyticsErrorCode.RESOURCE_UNDER_ACL_DELEGATION);
                 assertThat(e.getMetadata())
-                    .containsEntry("permission", "NAMESPACE_READ")
+                    .containsEntry("permission", "physical_catalog:NAMESPACE_READ")
                     .containsEntry("resource_id", namespace.getId().toString())
                     .containsEntry("data_source_name", "scalardb_ds");
               });
@@ -437,7 +448,7 @@ class PermissionUseCaseImplTest {
   }
 
   @Test
-  void listPermissionsById_shouldResolveResourceNamesOncePerResource() throws Exception {
+  void listPermissionsById_shouldResolveThePathOfEachResourceOncePerType() throws Exception {
     DataSource dataSource =
         new DataSource(
             UUID.randomUUID(),
@@ -447,14 +458,18 @@ class PermissionUseCaseImplTest {
     Namespace namespace =
         new Namespace(UUID.randomUUID(), dataSource.getId(), List.of("db", "public"));
     Table table = new Table(new TableInfo(UUID.randomUUID(), namespace.getId(), "orders"));
-    when(catalogRepository.findById(txContext, CATALOG_ID))
-        .thenReturn(Optional.of(Catalog.of(CATALOG_ID, "cat")));
-    when(dataSourceRepository.findById(txContext, dataSource.getId()))
-        .thenReturn(Optional.of(dataSource));
-    when(namespaceRepository.findById(txContext, namespace.getId()))
-        .thenReturn(Optional.of(namespace));
-    when(tableRepository.findById(txContext, table.getInfo().getId()))
-        .thenReturn(Optional.of(table));
+    when(catalogRepository.findByIds(eq(txContext), any()))
+        .thenAnswer(
+            inv ->
+                inv.<Set<UUID>>getArgument(1).contains(CATALOG_ID)
+                    ? List.of(Catalog.of(CATALOG_ID, "cat"))
+                    : List.of());
+    when(dataSourceRepository.findByIds(txContext, Set.of(dataSource.getId())))
+        .thenReturn(List.of(dataSource));
+    when(namespaceRepository.findByIds(txContext, Set.of(namespace.getId())))
+        .thenReturn(List.of(namespace));
+    when(tableRepository.findByIds(txContext, Set.of(table.getInfo().getId())))
+        .thenReturn(List.of(table));
 
     when(aceRepository.findByGrantee(txContext, GranteeType.USER, USER_ID))
         .thenReturn(
@@ -490,19 +505,30 @@ class PermissionUseCaseImplTest {
 
     List<EffectivePermission> result = permissionUseCase.listPermissionsById(USER_ID, USER_ID);
 
+    ResourcePath catalogPath = path(part(PhysicalCatalogResourceType.CATALOG, "cat"));
+    ResourcePath namespacePath =
+        path(
+            part(PhysicalCatalogResourceType.CATALOG, "cat"),
+            part(PhysicalCatalogResourceType.DATA_SOURCE, "ds"),
+            new ResourcePath.Part(
+                PhysicalCatalogResourceType.NAMESPACE.resourceType(), List.of("db", "public")));
+    List<ResourcePath.Part> tableParts = new ArrayList<>(namespacePath.parts());
+    tableParts.add(part(PhysicalCatalogResourceType.TABLE, "orders"));
+    ResourcePath tablePath = new ResourcePath(tableParts);
     assertThat(result)
-        .map(EffectivePermission::resourceNames)
-        .containsExactly(
-            new ResourceNames("cat", null, List.of(), null),
-            new ResourceNames("cat", "ds", List.of("db", "public"), null),
-            new ResourceNames("cat", "ds", List.of("db", "public"), "orders"),
-            new ResourceNames("cat", "ds", List.of("db", "public"), "orders"));
-    // Each resource, including the parents shared by the namespace and the table, is looked up
-    // once.
-    verify(tableRepository, times(1)).findById(txContext, table.getInfo().getId());
-    verify(namespaceRepository, times(1)).findById(txContext, namespace.getId());
-    verify(dataSourceRepository, times(1)).findById(txContext, dataSource.getId());
-    verify(catalogRepository, times(1)).findById(txContext, CATALOG_ID);
+        .map(EffectivePermission::resourcePath)
+        .containsExactly(catalogPath, namespacePath, tablePath, tablePath);
+    // The table granted twice is looked up once, together with every other table of the list.
+    verify(tableRepository, times(1)).findByIds(any(), any());
+    verify(tableRepository, never()).findById(any(), any());
+  }
+
+  private static ResourcePath path(ResourcePath.Part... parts) {
+    return new ResourcePath(List.of(parts));
+  }
+
+  private static ResourcePath.Part part(PhysicalCatalogResourceType type, String name) {
+    return new ResourcePath.Part(type.resourceType(), List.of(name));
   }
 
   @Test
@@ -517,13 +543,13 @@ class PermissionUseCaseImplTest {
                     missingTableId,
                     PhysicalCatalogPermission.TABLE_READ.permission())));
     when(roleAssignmentRepository.findByUserId(txContext, USER_ID)).thenReturn(List.of());
-    when(tableRepository.findById(txContext, missingTableId)).thenReturn(Optional.empty());
+    when(tableRepository.findByIds(txContext, Set.of(missingTableId))).thenReturn(List.of());
 
     List<EffectivePermission> result = permissionUseCase.listPermissionsById(USER_ID, USER_ID);
 
     assertThat(result).hasSize(1);
     assertThat(result.get(0).resourceId()).isEqualTo(missingTableId);
-    assertThat(result.get(0).resourceNames()).isNull();
+    assertThat(result.get(0).resourcePath()).isNull();
   }
 
   @Test

@@ -30,8 +30,21 @@ registered in the `AuthorizationRegistry` (in `auth`):
   action is granted on the resource itself) and `Can` (another action on another resource), combined
   with `AnyOf` and `AllOf`.
 
-`physical-catalog` registers its four resource types, their actions, the seven permissions, and
-resolvers that follow the resource hierarchy (`PhysicalCatalogRequirementResolvers`). An action on a
+Each resource type also registers a **name resolver** (`ResourceNameResolver`), which returns the
+path of names of a resource from the top of its hierarchy (`ResourcePath`) for listing permissions.
+
+Resource types, actions, and permissions are named under a **prefix** (`NamePrefix`), which the
+module that owns them registers once, such as `physical_catalog`. Their qualified names are the
+prefix and the name, such as `physical_catalog:TABLE_READ`. A permission also has an explicit UUID,
+written in code, which the stored grants reference; resource types and actions are identified by
+their qualified names. The registry rejects a duplicate prefix, qualified name, or permission UUID,
+and it is the only definition of these: the database keeps no copy of them. Why they are named and
+identified this way is recorded in
+[Qualify authorization names by prefix](design/qualify-authorization-names-by-prefix.md).
+
+`physical-catalog` registers the `physical_catalog` prefix, its four resource types, their actions,
+the seven permissions, and resolvers that follow the resource hierarchy
+(`PhysicalCatalogRequirementResolvers`). An action on a
 resource is allowed by a grant on the resource itself or by the matching action on its parent:
 reading a table is `AnyOf(Granted, Can(namespace, GetNamespace))`, and so on up to the catalog. A
 resource that the resolver does not find is denied.
@@ -52,7 +65,10 @@ SUPERADMIN is not a permission but a built-in role (`BuiltInRole`) with a fixed 
 deleted.
 
 Users may list their own effective permissions. Listing those of another user or of a role requires
-SUPERADMIN.
+SUPERADMIN. A listing reads the grants, maps each stored permission UUID to the registered
+permission, and adds the names of each resource through the name resolver of its type; a resource
+that can no longer be found is listed without names. A grant whose permission UUID no registered
+permission has fails the listing and the checks of its grantee with `DATA_INCONSISTENCY`.
 
 ## Checking an operation
 

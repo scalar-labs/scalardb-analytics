@@ -22,8 +22,6 @@ public final class EntityTypes {
   public static final String ROLE = "Role";
   public static final String ROLE_ASSIGNMENT = "RoleAssignment";
   public static final String ACCESS_CONTROL_ENTRY = "AccessControlEntry";
-  public static final String RESOURCE_TYPE = "ResourceType";
-  public static final String PERMISSION = "Permission";
 
   private EntityTypes() {
     // Prevent instantiation

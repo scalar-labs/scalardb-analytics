@@ -4,7 +4,6 @@
  */
 package com.scalar.db.analytics.physicalcatalog;
 
-import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.scalar.db.analytics.auth.authz.BuiltInRole;
@@ -18,18 +17,16 @@ import org.junit.jupiter.params.provider.EnumSource;
 class PhysicalCatalogPermissionTest {
   @ParameterizedTest
   @EnumSource(PhysicalCatalogPermission.class)
-  void permissionIdAndName_shouldBeThoseStoredByExistingGrants(PhysicalCatalogPermission value) {
-    assertThat(value.permission().id())
-        .isEqualTo(UUID.nameUUIDFromBytes(("permission:" + value.name()).getBytes(UTF_8)));
-    assertThat(value.permission().name()).isEqualTo(value.name());
+  void qualifiedName_shouldBeThePhysicalCatalogPrefixAndTheConstantName(
+      PhysicalCatalogPermission value) {
+    assertThat(value.permission().qualifiedName()).isEqualTo("physical_catalog:" + value.name());
   }
 
   @ParameterizedTest
   @EnumSource(PhysicalCatalogResourceType.class)
-  void resourceTypeIdAndName_shouldBeThoseStoredInTheMasterData(PhysicalCatalogResourceType value) {
-    assertThat(value.resourceType().id())
-        .isEqualTo(UUID.nameUUIDFromBytes(("resource_type:" + value.name()).getBytes(UTF_8)));
-    assertThat(value.resourceType().name()).isEqualTo(value.name());
+  void resourceTypeQualifiedName_shouldBeThePhysicalCatalogPrefixAndTheConstantName(
+      PhysicalCatalogResourceType value) {
+    assertThat(value.resourceType().qualifiedName()).isEqualTo("physical_catalog:" + value.name());
   }
 
   @Test
@@ -40,14 +37,29 @@ class PhysicalCatalogPermissionTest {
     }
   }
 
+  /**
+   * Access control entries store these IDs, so changing one makes the grants of that permission
+   * unreadable.
+   */
+  @Test
+  void ids_shouldStayTheOnesStoredByAccessControlEntries() {
+    assertThat(PhysicalCatalogPermission.values())
+        .extracting(value -> value.name() + "=" + value.permission().id())
+        .containsExactly(
+            "CATALOG_READ=874156db-0664-47c6-83b0-033e3ec3d42c",
+            "CATALOG_WRITE=12b63896-df44-421a-9ff2-3270c906285c",
+            "CATALOG_ADMIN=f797f994-184b-45d4-b551-d62704384872",
+            "DATA_SOURCE_READ=9b979df5-2424-483f-9500-8451878564fd",
+            "DATA_SOURCE_ADMIN=c945a3bd-3701-48ee-b07d-83aed6917e34",
+            "NAMESPACE_READ=c6636515-9ece-449a-9729-0a4c6e3dfa04",
+            "TABLE_READ=1a2f72b2-4cb0-43eb-aa6e-975e7232bf29");
+  }
+
   @Test
   void ids_shouldBeUniqueAndNotCollideWithTheSuperAdminRole() {
     Set<UUID> ids = new HashSet<>();
     for (PhysicalCatalogPermission value : PhysicalCatalogPermission.values()) {
       assertThat(ids.add(value.permission().id())).isTrue();
-    }
-    for (PhysicalCatalogResourceType value : PhysicalCatalogResourceType.values()) {
-      assertThat(ids.add(value.resourceType().id())).isTrue();
     }
     assertThat(ids).doesNotContain(BuiltInRole.SUPERADMIN_ID);
   }
