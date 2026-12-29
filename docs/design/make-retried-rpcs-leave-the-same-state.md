@@ -16,6 +16,7 @@ which requests it has already processed. Each kind of RPC meets this as follows:
 | --- | --- | --- |
 | Create, register, grant | Fails with the matching `*_ALREADY_EXISTS`, `PERMISSION_ALREADY_GRANTED`, or `ROLE_ALREADY_ASSIGNED` | Unchanged by the repetition |
 | Delete, unregister, revoke | Finds nothing to remove: a delete returns `false`, and a revoke succeeds without effect | Unchanged by the repetition |
+| Link, unlink a backend user | Fails with `BACKEND_USER_ALREADY_LINKED` or `BACKEND_USER_LINK_NOT_FOUND` | Unchanged by the repetition |
 | Read and list | Returns the current state | Not changed |
 | Sign-in | Replaces the user's token again; the token in the last response is the valid one | One token per user (see [Keep one access token per user](keep-one-access-token-per-user.md)) |
 

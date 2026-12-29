@@ -19,8 +19,10 @@ gRPC layer only translates messages and errors (see [Authorization](../authoriza
 - **Authorization must hold for every entry point.** The use cases are not reached only through
   gRPC: an environment that embeds the catalog calls them directly. Checking in the use case
   keeps authorization attached to the operation, whatever calls it.
-- The check runs in the same transaction as the operation, so the decision and the change see the
-  same state.
+- A use case can run the check inside the operation's transaction, so that the decision and the
+  change see the same state. Deleting a catalog, registering or deleting a data source, and
+  granting or revoking a permission do so. Operations that only SUPERADMIN may perform, such as
+  managing users and roles, check before their transaction starts.
 - List operations need their results before they can filter them, which the gRPC layer can do only
   by duplicating the use case's work.
 
