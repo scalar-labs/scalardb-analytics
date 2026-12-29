@@ -4,12 +4,12 @@
  */
 package com.scalar.db.analytics.server.grpc;
 
+import com.scalar.db.analytics.auth.authn.internal.InternalUserDirectoryUseCase;
 import com.scalar.db.analytics.grpc.generated.auth.v1.CreateInternalBackendUserRequest;
 import com.scalar.db.analytics.grpc.generated.auth.v1.CreateInternalBackendUserResponse;
 import com.scalar.db.analytics.grpc.generated.auth.v1.DeleteInternalBackendUserRequest;
 import com.scalar.db.analytics.grpc.generated.auth.v1.DeleteInternalBackendUserResponse;
 import com.scalar.db.analytics.grpc.generated.auth.v1.InternalUserDirectoryServiceGrpc.InternalUserDirectoryServiceImplBase;
-import com.scalar.db.analytics.usecase.auth.internal.InternalUserDirectoryUseCase;
 import io.grpc.stub.StreamObserver;
 import java.util.UUID;
 

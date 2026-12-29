@@ -9,11 +9,11 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.scalar.db.analytics.domain.authz.EffectivePermission;
-import com.scalar.db.analytics.domain.authz.GranteeType;
-import com.scalar.db.analytics.domain.authz.Permission;
-import com.scalar.db.analytics.domain.authz.PermissionSource;
-import com.scalar.db.analytics.domain.authz.ResourceNames;
+import com.scalar.db.analytics.auth.authz.EffectivePermission;
+import com.scalar.db.analytics.auth.authz.GranteeType;
+import com.scalar.db.analytics.auth.authz.Permission;
+import com.scalar.db.analytics.auth.authz.PermissionSource;
+import com.scalar.db.analytics.auth.authz.ResourceNames;
 import com.scalar.db.analytics.grpc.generated.auth.v1.GrantCatalogPermissionRequest;
 import com.scalar.db.analytics.grpc.generated.auth.v1.GrantDataSourcePermissionRequest;
 import com.scalar.db.analytics.grpc.generated.auth.v1.ListPermissionsRequest;

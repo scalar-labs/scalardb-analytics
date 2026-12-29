@@ -6,10 +6,10 @@ package com.scalar.db.analytics.server;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.scalar.db.analytics.auth.UserUseCase;
+import com.scalar.db.analytics.auth.authn.PasswordAuthenticationBackend;
 import com.scalar.db.analytics.server.auth.ScalarDbClusterPasswordBackend;
 import com.scalar.db.analytics.server.support.SelfSignedCertGenerator;
-import com.scalar.db.analytics.usecase.auth.PasswordAuthenticationBackend;
-import com.scalar.db.analytics.usecase.auth.UserUseCase;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.ServerSocket;

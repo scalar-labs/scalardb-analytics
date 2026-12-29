@@ -30,5 +30,5 @@ public interface RoleMapper {
   // TODO(#37): once the authz models are consolidated into the api module and this mapper moves to
   // the grpc module (protobuf-java 3.x), remove this clearExtension ignore.
   @Mapping(target = "clearExtension", ignore = true)
-  Role toProto(com.scalar.db.analytics.domain.authz.Role role);
+  Role toProto(com.scalar.db.analytics.auth.authz.Role role);
 }

@@ -9,8 +9,8 @@ import static com.scalar.db.analytics.repository.impl.spring.constants.EntityTyp
 import com.scalar.db.analytics.api.auth.PasswordBackendType;
 import com.scalar.db.analytics.api.error.AnalyticsErrorCode;
 import com.scalar.db.analytics.api.error.AnalyticsException;
-import com.scalar.db.analytics.domain.auth.PasswordIdentity;
-import com.scalar.db.analytics.repository.auth.PasswordIdentityRepository;
+import com.scalar.db.analytics.auth.authn.PasswordIdentity;
+import com.scalar.db.analytics.auth.authn.PasswordIdentityRepository;
 import com.scalar.db.analytics.repository.impl.spring.exception.SpringDataJdbcErrorMapper;
 import com.scalar.db.analytics.repository.impl.spring.repository.jdbc.auth.PasswordIdentityEntity;
 import com.scalar.db.analytics.repository.impl.spring.repository.jdbc.auth.PasswordIdentityJdbcRepository;

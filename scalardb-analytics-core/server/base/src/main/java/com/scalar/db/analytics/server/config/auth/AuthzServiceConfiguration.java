@@ -4,14 +4,14 @@
  */
 package com.scalar.db.analytics.server.config.auth;
 
-import com.scalar.db.analytics.repository.authz.AccessControlEntryRepository;
-import com.scalar.db.analytics.repository.authz.RoleAssignmentRepository;
-import com.scalar.db.analytics.repository.authz.RoleRepository;
+import com.scalar.db.analytics.auth.authz.AccessControlEntryRepository;
+import com.scalar.db.analytics.auth.authz.AuthorizationService;
+import com.scalar.db.analytics.auth.authz.AuthorizationServiceImpl;
+import com.scalar.db.analytics.auth.authz.RoleAssignmentRepository;
+import com.scalar.db.analytics.auth.authz.RoleRepository;
+import com.scalar.db.analytics.auth.authz.ScalarDbAuthorizationDelegate;
 import com.scalar.db.analytics.repository.impl.spring.transaction.SpringDataJdbcTransactionContext;
 import com.scalar.db.analytics.repository.transaction.RepositoryTransactionManager;
-import com.scalar.db.analytics.service.authz.AuthorizationService;
-import com.scalar.db.analytics.service.authz.AuthorizationServiceImpl;
-import com.scalar.db.analytics.service.authz.ScalarDbAuthorizationDelegate;
 import java.util.Optional;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;

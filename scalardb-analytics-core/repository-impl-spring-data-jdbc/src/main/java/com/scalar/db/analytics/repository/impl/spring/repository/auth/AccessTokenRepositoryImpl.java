@@ -6,8 +6,8 @@ package com.scalar.db.analytics.repository.impl.spring.repository.auth;
 
 import static com.scalar.db.analytics.repository.impl.spring.constants.EntityTypes.ACCESS_TOKEN;
 
-import com.scalar.db.analytics.domain.auth.IssuedToken;
-import com.scalar.db.analytics.repository.auth.AccessTokenRepository;
+import com.scalar.db.analytics.auth.authn.AccessTokenRepository;
+import com.scalar.db.analytics.auth.authn.IssuedToken;
 import com.scalar.db.analytics.repository.impl.spring.exception.SpringDataJdbcErrorMapper;
 import com.scalar.db.analytics.repository.impl.spring.repository.jdbc.auth.AccessTokenEntity;
 import com.scalar.db.analytics.repository.impl.spring.repository.jdbc.auth.AccessTokenJdbcRepository;

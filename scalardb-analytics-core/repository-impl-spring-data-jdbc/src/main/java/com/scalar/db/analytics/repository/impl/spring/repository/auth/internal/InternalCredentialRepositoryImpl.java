@@ -8,8 +8,8 @@ import static com.scalar.db.analytics.repository.impl.spring.constants.EntityTyp
 
 import com.scalar.db.analytics.api.error.AnalyticsErrorCode;
 import com.scalar.db.analytics.api.error.AnalyticsException;
-import com.scalar.db.analytics.domain.auth.internal.InternalCredential;
-import com.scalar.db.analytics.repository.auth.internal.InternalCredentialRepository;
+import com.scalar.db.analytics.auth.authn.internal.InternalCredential;
+import com.scalar.db.analytics.auth.authn.internal.InternalCredentialRepository;
 import com.scalar.db.analytics.repository.impl.spring.exception.SpringDataJdbcErrorMapper;
 import com.scalar.db.analytics.repository.impl.spring.repository.jdbc.auth.internal.InternalCredentialEntity;
 import com.scalar.db.analytics.repository.impl.spring.repository.jdbc.auth.internal.InternalCredentialJdbcRepository;

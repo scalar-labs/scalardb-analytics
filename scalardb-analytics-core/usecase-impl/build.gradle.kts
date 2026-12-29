@@ -17,9 +17,8 @@ java {
 dependencies {
     implementation(project(":lib"))
     implementation(project(":api"))
-    implementation(project(":domain"))
+    implementation(project(":auth"))
     implementation(project(":usecase"))
-    implementation(project(":service"))
     implementation(project(":repository"))
     implementation(project(":repository-transaction"))
     implementation(project(":schema-resolver"))
