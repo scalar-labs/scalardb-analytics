@@ -13,9 +13,11 @@ gRPC layer only translates messages and errors (see [Authorization](../authoriza
 
 ## Rationale
 
-- **The check needs data that only the use case reads.** An interceptor sees the RPC name and the
-  request message. Deciding which permissions apply requires resolving names to IDs and loading
-  the resource and its ancestors, which the use case does anyway to perform the operation.
+- **The check needs the resource that the use case resolves.** An interceptor sees the RPC name
+  and the request message. The check needs the action and the ID of the resource, which the use
+  case obtains anyway by resolving names to perform the operation; which permissions then apply is
+  decided by the registered resolvers (see
+  [Authorize by action through registered resolvers](authorize-by-action-through-registered-resolvers.md)).
 - **Authorization must hold for every entry point.** The use cases are not reached only through
   gRPC: an environment that embeds the catalog calls them directly. Checking in the use case
   keeps authorization attached to the operation, whatever calls it.

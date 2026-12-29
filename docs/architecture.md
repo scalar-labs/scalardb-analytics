@@ -95,10 +95,11 @@ three edges are left out to keep the graph readable.
   integrity themselves. Why the metadata is stored in ScalarDB is recorded in
   [Store catalog metadata in ScalarDB](design/store-catalog-metadata-in-scalardb.md).
 
-Use cases own authorization: each operation checks the caller's permissions before it returns
-protected results or makes a change, and list operations filter their results the same way. An
-operation may read the resource and its ancestors first, because the check needs them to know
-which permissions apply. The gRPC layer only translates messages and errors. Why authorization
+Use cases own authorization: each operation asks whether the caller may perform its action on the
+resource before it returns protected results or makes a change, and list operations filter their
+results the same way. Which permissions allow the action is decided by the requirement resolvers
+that the owner of each resource type registers (see [Authorization](authorization.md)). The gRPC
+layer only translates messages and errors. Why authorization
 lives in use cases rather than in the gRPC layer is recorded in
 [Authorize in use cases](design/authorize-in-use-cases.md).
 
@@ -167,6 +168,8 @@ of the units above:
 | Authentication | [Read CLI credentials from configuration](design/read-cli-credentials-from-configuration.md) | How does the CLI accept the credentials it signs in with? |
 | Authorization | [Authorize in use cases](design/authorize-in-use-cases.md) | In which layer are operations authorized? |
 | Authorization | [Delegate ScalarDB resource authorization to ScalarDB Cluster](design/delegate-scalardb-resource-authorization.md) | Which system decides access to the namespaces and tables of ScalarDB data sources? |
+| Authorization | [Authorize by action through registered resolvers](design/authorize-by-action-through-registered-resolvers.md) | How does authorization know which permissions allow an operation, and how is it extended? |
+| Authorization | [Expand requirements before evaluating them](design/expand-requirements-before-evaluating-them.md) | How are requirements evaluated so that list checks stay cheap and decisions keep their order? |
 | Error handling | [Define error codes per user action](design/define-error-codes-per-user-action.md) | What does one error code represent? |
 | Error handling | [Drive control flow from the error code](design/drive-control-flow-from-the-error-code.md) | What decides how code reacts to an error? |
 | Error handling | [Use an unchecked AnalyticsException](design/use-an-unchecked-analytics-exception.md) | Is `AnalyticsException` checked or unchecked? |
