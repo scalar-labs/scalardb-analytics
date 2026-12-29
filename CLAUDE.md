@@ -57,9 +57,9 @@ ScalarDB Analytics enables analytical queries across heterogeneous databases man
 
 **Server-side modules (Java 25)**: `domain`, `usecase`, `usecase-impl`, `service`, `repository`, `repository-impl-spring-data-jdbc`, `server/*`, `tools/*`, `schema-resolver`, `datasource-jdbc`, `datasource-scalardb`. The `build-logic.java-common-conventions` default toolchain is Java 25; modules fall through to it unless they opt into `java8-conventions`.
 
-**Spark module (Java 17)**: Mill build uses `temurin:17`.
+**Spark module (Java 21, targets Java 17)**: Mill build uses `temurin:21` and compiles with `-release:17`.
 
-> **Note**: The Spark Mill JVM is `temurin:17` because the Spark cross-build targets Spark 3.5, 4.0, and 4.1, and Java 17 is the only version that all of them support: Spark 3.5 supports up to Java 17, and Spark 4.x requires Java 17 or later. It is intentionally kept at 17 — not a version-policy gap — and will move only when the Spark module drops Spark 3.5.
+> **Note**: The Spark Mill JVM is `temurin:21` because Spark 4.0 and 4.1 run on Java 17 and 21 only: 21 is the newest version that every supported Spark release supports, and Microsoft Fabric Runtime 2.0 runs on it. Spark 4.2 and 4.3 also run on Java 25, but Java 25 is not the Mill JVM until every supported Spark release supports it (Spark 4.0 and 4.1 do not). The Scala compiler uses `-release:17` so the connector still runs on Java 17, the oldest version Spark 4 supports. Every test runs on JDK 21 in the pull request CI. `-release:17` checks only the connector's own code, so the weekly CI (`ci-spark-weekly.yaml`) also runs the unit and integration tests of the `[2.13,4.2]` variant on `temurin:17` and on `temurin:25`: setting `SCALARDB_ANALYTICS_TEST_JVM` to a JVM ID runs every test module on that JVM (`TestJvm` in `build.mill`), so a dependency class or code path that does not work on Java 17 or 25 fails them.
 
 ### Build Dependencies
 

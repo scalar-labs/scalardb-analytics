@@ -5,8 +5,6 @@
 package com.scalar.db.analytics.server.grpc;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -16,8 +14,6 @@ import com.scalar.db.analytics.grpc.generated.catalog.v1.CreateCatalogRequest;
 import com.scalar.db.analytics.grpc.generated.catalog.v1.CreateCatalogResponse;
 import com.scalar.db.analytics.grpc.generated.catalog.v1.FindCatalogRequest;
 import com.scalar.db.analytics.grpc.generated.catalog.v1.FindCatalogResponse;
-import com.scalar.db.analytics.grpc.generated.catalog.v1.InitializeCatalogRequest;
-import com.scalar.db.analytics.grpc.generated.catalog.v1.InitializeCatalogResponse;
 import com.scalar.db.analytics.grpc.generated.catalog.v1.ListAllCatalogsRequest;
 import com.scalar.db.analytics.grpc.generated.catalog.v1.ListAllCatalogsResponse;
 import com.scalar.db.analytics.grpc.mapper.catalog.CatalogMapper;
@@ -106,23 +102,6 @@ class CatalogServiceImplTest {
     Catalog got2 = catalogMapper.toDomain(response.getCatalogs(1));
     assertThat(got1).isEqualTo(catalog1);
     assertThat(got2).isEqualTo(catalog2);
-  }
-
-  @Test
-  void initializeCatalog_shouldReturnInitializedCatalog() {
-    String catalogName = "test_catalog";
-    Catalog catalog = Catalog.create(catalogName);
-    when(useCase.initializeCatalog(eq(USER_ID), eq(catalogName), anyList()))
-        .thenReturn(Optional.of(catalog));
-
-    InitializeCatalogRequest request =
-        InitializeCatalogRequest.newBuilder().setCatalogName(catalogName).build();
-
-    InitializeCatalogResponse response = stub.initializeCatalog(request);
-
-    assertThat(response.hasCatalog()).isTrue();
-    Catalog got = catalogMapper.toDomain(response.getCatalog());
-    assertThat(got).isEqualTo(catalog);
   }
 
   private static ServerInterceptor userIdInterceptor() {

@@ -5,7 +5,6 @@
 
 package com.scalar.db.analytics.spark
 
-import com.scalar.db.analytics.compat.spark.JdbcDialectsCompat
 import com.scalar.db.analytics.grpc.common.TlsConfig
 import com.scalar.db.analytics.api.auth.PasswordCredential
 import com.scalar.db.analytics.sdk.ScalarDbAnalyticsClient
@@ -101,8 +100,6 @@ trait ScalarDbAnalyticsCatalogBase extends TableCatalog with SupportsNamespaces 
       // Register cleanup listener to close resources on application end
       SparkSession.active.sparkContext.addSparkListener(new CatalogCleanupListener(this))
 
-      JdbcDialectsCompat.registerDatabricksDialect()
-
       onInitialized()
     }
 
@@ -196,7 +193,7 @@ trait ScalarDbAnalyticsCatalogBase extends TableCatalog with SupportsNamespaces 
 
   // Wraps catalog and SDK exceptions as AnalysisException so that Spark displays a clean
   // error message instead of a raw stack trace in the spark-sql CLI (PRETTY format).
-  // In Spark 3.5, 4.0, and 4.1, SparkSQLCLIDriver suppresses the stack trace when the exception
+  // In Spark 4.0 and 4.1, SparkSQLCLIDriver suppresses the stack trace when the exception
   // is an AnalysisException with no cause (getCause == null).
   // See SparkSQLCLIDriver.processCmd:
   //   if (format == ErrorMessageFormat.PRETTY &&

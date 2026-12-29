@@ -40,28 +40,38 @@ The notices are generated into the assembly at packaging time and are not commit
 
 | Scala | Spark |
 | --- | --- |
-| 2.12.18 | 3.5.9 |
-| 2.13.8 | 3.5.9 |
 | 2.13.16 | 4.0.5 |
 | 2.13.17 | 4.1.4 |
+| 2.13.18 | 4.2.1 |
+| 2.13.18 | 4.3.0 |
 
-Spark 4 is published for Scala 2.13 only, so the build has no Scala 2.12 variant for Spark 4.0 or 4.1.
+Spark 4 is published for Scala 2.13 only, so the build has no Scala 2.12 variant.
 Each variant compiles with the Scala version that its Spark release line is built with, because that is the `scala-library` the connector runs on: Scala patch releases are only backward compatible, so code compiled with a newer patch can call library methods that the Spark runtime lacks.
-WartRemover runs only on the `[2.13,4.1]` variant, because it is published per full Scala version and no release covers all of the versions above.
-Version-specific sources live in `compat/src-spark3.5` and `compat/src-spark4`, which Spark 4.0 and 4.1 share.
+WartRemover runs only on the `[2.13,4.3]` variant, because it is published per full Scala version and no release covers all of the versions above.
+Spark 4.0, 4.1, 4.2, and 4.3 share all sources, so the build has no version-specific source directories.
 
 ## Submodules
 
 | Module | Description |
 | --- | --- |
-| `compat/` | Compatibility code for supported Spark and Scala versions |
+| `compat/` | Wrappers around Spark APIs whose signature or behavior changed between Spark releases |
 | `lib/` | Shared connector implementation |
 | `spark/` | Connector implementation. Published to Maven Local only, for builds that compile against it |
 | `sparkAll` | Published assembly, `scalardb-analytics-spark-all-<spark>_<scala>`. No sources of its own: it assembles `spark` and its dependencies |
 | `datasource/scalardb/` | ScalarDB data source |
 | `datasource/dynamodb/` | DynamoDB data source |
 
-Mill 1.0.6 builds the module with JDK 17, the newest JDK that Spark 3.5 supports and the oldest that Spark 4 supports.
+Mill 1.0.6 builds the module with JDK 21, the newest JDK that every supported Spark version supports and the one that Microsoft Fabric Runtime 2.0 runs on.
+Spark 4.0 and 4.1 run on Java 17 and 21, and Spark 4.2 and 4.3 also on Java 25.
+The Scala compiler targets Java 17 (`-release:17`), the oldest JDK that Spark 4 supports, so the connector runs on every Java version that its Spark version supports.
+All tests run on JDK 21 by default.
+`-release:17` does not check the dependencies, so the weekly CI also runs the unit and integration tests of the `[2.13,4.2]` variant on Java 17 and on Java 25, to catch a dependency class or code path that does not work on them.
+To run the tests on another JVM, set `SCALARDB_ANALYTICS_TEST_JVM` to its JVM ID, which Mill downloads:
+
+```bash
+SCALARDB_ANALYTICS_TEST_JVM=temurin:25 ./mill 'ciTest[2.13,4.2].unitTest'
+```
+
 The assembly relocates selected transitive libraries to avoid conflicts with the Spark runtime.
 
 ## License

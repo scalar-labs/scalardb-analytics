@@ -8,7 +8,6 @@ import com.scalar.db.analytics.api.error.AnalyticsErrorCode;
 import com.scalar.db.analytics.api.error.AnalyticsException;
 import com.scalar.db.analytics.api.model.Catalog;
 import com.scalar.db.analytics.api.model.DataSource;
-import com.scalar.db.analytics.api.request.RegisterDataSourceRequest;
 import com.scalar.db.analytics.domain.authz.Permission;
 import com.scalar.db.analytics.domain.authz.ResourceRef;
 import com.scalar.db.analytics.domain.authz.ResourceType;
@@ -27,7 +26,6 @@ import com.scalar.db.analytics.service.DataSourceService;
 import com.scalar.db.analytics.service.authz.AuthorizationService;
 import com.scalar.db.analytics.service.authz.PermissionRequirement;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -120,35 +118,6 @@ public class CatalogUseCaseImpl<T extends RepositoryTransactionContext> implemen
   }
 
   @Override
-  public Optional<Catalog> initializeCatalog(
-      UUID userId, String catalogName, List<RegisterDataSourceRequest> dataSources) {
-    if (!authorizationService.authorizeSuperAdmin(userId)) {
-      throw new AnalyticsException(
-          AnalyticsErrorCode.ACCESS_DENIED, Map.of("user_id", userId.toString()));
-    }
-    return txManager.withTransaction(
-        (ctx) -> {
-          if (catalogRepository.findByName(ctx, catalogName).isPresent()) {
-            return Optional.empty();
-          }
-
-          Catalog catalog = Catalog.create(catalogName);
-          catalogRepository.create(ctx, catalog);
-
-          for (int i = 0; i < dataSources.size(); i++) {
-            RegisterDataSourceRequest ds = dataSources.get(i);
-            try {
-              dataSourceService.registerDataSource(ctx, ds);
-            } catch (AnalyticsException e) {
-              throw withDataSourceIndex(e, i);
-            }
-          }
-
-          return Optional.of(catalog);
-        });
-  }
-
-  @Override
   public boolean deleteCatalog(UUID userId, String catalogName, boolean cascade) {
     return txManager.withTransaction(
         (ctx) -> {
@@ -219,22 +188,5 @@ public class CatalogUseCaseImpl<T extends RepositoryTransactionContext> implemen
         new PermissionRequirement(
             new ResourceRef(ResourceType.CATALOG, catalog.getId()),
             Set.of(Permission.CATALOG_ADMIN)));
-  }
-
-  /**
-   * Returns {@code e} with {@code data_source_index} added to its metadata: the 0-based index of
-   * the data source in a catalog initialization request, which tells the caller which entry failed.
-   *
-   * @param e the error of registering the data source
-   * @param index the index of the data source in the request
-   * @return the error to throw
-   */
-  private static AnalyticsException withDataSourceIndex(AnalyticsException e, int index) {
-    Map<String, String> metadata = new LinkedHashMap<>(e.getMetadata());
-    metadata.put("data_source_index", String.valueOf(index));
-    Throwable cause = e.getCause();
-    return cause == null
-        ? new AnalyticsException(e.getErrorCode(), metadata)
-        : new AnalyticsException(e.getErrorCode(), metadata, cause);
   }
 }

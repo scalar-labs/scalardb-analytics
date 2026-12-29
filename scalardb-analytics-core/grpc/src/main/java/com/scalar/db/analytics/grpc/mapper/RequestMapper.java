@@ -6,13 +6,10 @@ package com.scalar.db.analytics.grpc.mapper;
 
 import com.scalar.db.analytics.api.error.AnalyticsException;
 import com.scalar.db.analytics.api.request.RegisterDataSourceRequest;
-import com.scalar.db.analytics.grpc.generated.catalog.v1.InitializeCatalogRequest;
 import com.scalar.db.analytics.grpc.mapper.config.MapStructConfig;
 import com.scalar.db.analytics.grpc.mapper.datasource.DataSourceMapper;
 import com.scalar.db.analytics.grpc.mapper.datasource.DataSourceProviderJsonMapper;
 import com.scalar.db.analytics.grpc.mapper.datasource.DataSourceSchemaJsonMapper;
-import java.util.ArrayList;
-import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.mapstruct.Mapper;
 
@@ -48,32 +45,7 @@ public interface RequestMapper {
     if (request == null) {
       return null;
     }
-    return RegisterRequestDecoder.decode(request, RegisterRequestErrors.Context.of(request));
-  }
-
-  /**
-   * Decodes the data sources of a catalog initialization request received by the server.
-   *
-   * <p>Each entry is decoded as in {@link
-   * #toDomainRegisterDataSourceRequest(com.scalar.db.analytics.grpc.generated.datasource.v1.RegisterRequest)},
-   * except that each data source is registered in the catalog of the initialization request (the
-   * {@code catalog_name} of each entry is ignored), and the metadata of a decoding error carries
-   * that catalog name and {@code data_source_index}, the 0-based index of the failed entry in
-   * {@code data_sources}.
-   *
-   * @param request the protobuf request
-   * @return the domain requests, in the order of {@code data_sources}
-   * @throws AnalyticsException if the provider or schema JSON of an entry is missing or invalid
-   */
-  default List<RegisterDataSourceRequest> toDomainRegisterDataSourceRequests(
-      InitializeCatalogRequest request) {
-    List<RegisterDataSourceRequest> result = new ArrayList<>(request.getDataSourcesCount());
-    for (int i = 0; i < request.getDataSourcesCount(); i++) {
-      result.add(
-          RegisterRequestDecoder.decode(
-              request.getDataSources(i), RegisterRequestErrors.Context.of(request, i)));
-    }
-    return result;
+    return RegisterRequestDecoder.decode(request);
   }
 
   default com.scalar.db.analytics.grpc.generated.datasource.v1.@Nullable RegisterRequest

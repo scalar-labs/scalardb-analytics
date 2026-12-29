@@ -25,3 +25,20 @@ updates:
       day: "monday"
       time: "01:00"
       timezone: "Asia/Tokyo"
+  - package-ecosystem: "docker"
+    target-branch: "release/3.20"
+    groups:
+      container images on branch 3.20:
+        patterns:
+          - "*"
+    directories:
+      - "/scalardb-analytics-core/docker/cli"
+      - "/scalardb-analytics-core/docker/server"
+    ignore:
+      - dependency-name: "eclipse-temurin"
+        update-types: [ "version-update:semver-major" ]
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "01:00"
+      timezone: "Asia/Tokyo"

@@ -42,7 +42,6 @@ import com.scalar.db.analytics.grpc.generated.auth.v1.UserServiceGrpc;
 import com.scalar.db.analytics.grpc.generated.catalog.v1.CatalogServiceGrpc;
 import com.scalar.db.analytics.grpc.generated.catalog.v1.DeleteCatalogByIdRequest;
 import com.scalar.db.analytics.grpc.generated.catalog.v1.FindCatalogByIdRequest;
-import com.scalar.db.analytics.grpc.generated.catalog.v1.InitializeCatalogRequest;
 import com.scalar.db.analytics.grpc.generated.datasource.v1.DataSourceServiceGrpc;
 import com.scalar.db.analytics.grpc.generated.datasource.v1.DeleteDataSourceByIdRequest;
 import com.scalar.db.analytics.grpc.generated.datasource.v1.FindDataSourceByIdRequest;
@@ -491,37 +490,6 @@ class RequestErrorRoundTripTest {
             "catalog_name", "cat",
             "data_source_name", "ds",
             "field", "schema_json",
-            "reason", "invalid"));
-    verifyNoUseCaseCalled();
-  }
-
-  @Test
-  void initializeCatalog_withUndecodableDataSource_shouldNameTheDataSource() {
-    StatusRuntimeException e =
-        catchThrowableOfType(
-            StatusRuntimeException.class,
-            () ->
-                CatalogServiceGrpc.newBlockingStub(channel)
-                    .initializeCatalog(
-                        InitializeCatalogRequest.newBuilder()
-                            .setCatalogName("new-cat")
-                            .addDataSources(registerRequest())
-                            .addDataSources(
-                                // The nested catalog name is left empty; the error names the
-                                // catalog of the initialization request.
-                                registerRequest()
-                                    .clearCatalogName()
-                                    .setDataSourceName("broken")
-                                    .setProviderPayloadJson("[]"))
-                            .build()));
-
-    assertInvalidArgument(
-        e,
-        Map.of(
-            "catalog_name", "new-cat",
-            "data_source_name", "broken",
-            "data_source_index", "1",
-            "field", "provider_payload_json",
             "reason", "invalid"));
     verifyNoUseCaseCalled();
   }
