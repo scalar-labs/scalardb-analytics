@@ -15,6 +15,7 @@ import com.scalar.db.analytics.api.model.Namespace;
 import com.scalar.db.analytics.repository.impl.spring.support.AbstractScalarDbIntegrationTest;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -100,6 +101,24 @@ class NamespaceRepositoryIntegrationTest extends AbstractScalarDbIntegrationTest
   @Test
   void findByIdShouldReturnEmptyWhenNamespaceMissing() {
     assertThat(namespaceRepository.findById(ctx, UUID.randomUUID())).isEmpty();
+  }
+
+  @Test
+  void findByIdsShouldReturnOnlyTheRequestedNamespacesThatExist() {
+    UUID first = createNamespace(dataSourceId, List.of("ids", "one"));
+    UUID second = createNamespace(dataSourceId, List.of("ids", "two"));
+    createNamespace(dataSourceId, List.of("ids", "three"));
+
+    List<Namespace> found =
+        namespaceRepository.findByIds(ctx, Set.of(first, second, UUID.randomUUID()));
+
+    assertThat(found).extracting(Namespace::getId).containsExactlyInAnyOrder(first, second);
+    assertThat(found)
+        .filteredOn(ns -> ns.getId().equals(first))
+        .singleElement()
+        .extracting(Namespace::getNames)
+        .isEqualTo(List.of("ids", "one"));
+    assertThat(namespaceRepository.findByIds(ctx, Set.of())).isEmpty();
   }
 
   @Test

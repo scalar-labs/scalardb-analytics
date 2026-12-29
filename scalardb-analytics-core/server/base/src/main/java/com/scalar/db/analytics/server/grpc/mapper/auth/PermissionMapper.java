@@ -13,6 +13,7 @@ import com.scalar.db.analytics.grpc.generated.auth.v1.PermissionType;
 import com.scalar.db.analytics.grpc.mapper.UuidMapper;
 import com.scalar.db.analytics.grpc.mapper.annotation.IgnoreProtobufBuilderDefaults;
 import com.scalar.db.analytics.grpc.mapper.config.MapStructConfig;
+import com.scalar.db.analytics.physicalcatalog.PhysicalCatalogPermission;
 import org.mapstruct.AfterMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -46,7 +47,12 @@ public interface PermissionMapper {
   @ValueMapping(source = "PERMISSION_TYPE_TABLE_READ", target = "TABLE_READ")
   @ValueMapping(source = "PERMISSION_TYPE_UNSPECIFIED", target = MappingConstants.THROW_EXCEPTION)
   @ValueMapping(source = "UNRECOGNIZED", target = MappingConstants.THROW_EXCEPTION)
-  Permission toDomainPermission(PermissionType proto);
+  PhysicalCatalogPermission toPhysicalCatalogPermission(PermissionType proto);
+
+  /** Maps a protobuf permission type to the permission it names. */
+  default Permission toDomainPermission(PermissionType proto) {
+    return toPhysicalCatalogPermission(proto).permission();
+  }
 
   // PermissionType: domain -> proto
   @ValueMapping(source = "CATALOG_READ", target = "PERMISSION_TYPE_CATALOG_READ")
@@ -56,7 +62,17 @@ public interface PermissionMapper {
   @ValueMapping(source = "DATA_SOURCE_ADMIN", target = "PERMISSION_TYPE_DATA_SOURCE_ADMIN")
   @ValueMapping(source = "NAMESPACE_READ", target = "PERMISSION_TYPE_NAMESPACE_READ")
   @ValueMapping(source = "TABLE_READ", target = "PERMISSION_TYPE_TABLE_READ")
-  PermissionType toProtoPermissionType(Permission domain);
+  PermissionType fromPhysicalCatalogPermission(PhysicalCatalogPermission domain);
+
+  /** Maps a permission to its protobuf permission type. */
+  default PermissionType toProtoPermissionType(Permission domain) {
+    return fromPhysicalCatalogPermission(
+        PhysicalCatalogPermission.of(domain)
+            .orElseThrow(
+                () ->
+                    new IllegalArgumentException(
+                        "No protobuf permission type for permission " + domain.name())));
+  }
 
   // PermissionSource: domain -> proto
   @ValueMapping(source = "DIRECT", target = "PERMISSION_SOURCE_DIRECT")

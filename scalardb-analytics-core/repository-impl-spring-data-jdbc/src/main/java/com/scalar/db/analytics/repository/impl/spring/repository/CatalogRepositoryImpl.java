@@ -15,13 +15,16 @@ import com.scalar.db.analytics.repository.impl.spring.exception.SpringDataJdbcEr
 import com.scalar.db.analytics.repository.impl.spring.repository.jdbc.CatalogEntity;
 import com.scalar.db.analytics.repository.impl.spring.repository.jdbc.CatalogJdbcRepository;
 import com.scalar.db.analytics.repository.impl.spring.transaction.SpringDataJdbcTransactionContext;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Component
@@ -46,6 +49,24 @@ public class CatalogRepositoryImpl implements CatalogRepository<SpringDataJdbcTr
     } catch (Exception e) {
       throw errorMapper.mapException(e, CATALOG, id.toString());
     }
+  }
+
+  /**
+   * Reads the IDs one at a time; a store that can read a set of keys in one query can do so here.
+   * It joins the caller's transaction and starts none of its own, because ScalarDB SQL cannot
+   * commit a transaction in which no statement ran, as with an empty set of IDs.
+   */
+  @Override
+  @Transactional(readOnly = true, propagation = Propagation.SUPPORTS)
+  public List<Catalog> findByIds(SpringDataJdbcTransactionContext ctx, Set<UUID> ids) {
+    if (ids.isEmpty()) {
+      return List.of();
+    }
+    List<Catalog> result = new ArrayList<>(ids.size());
+    for (UUID id : ids) {
+      findById(ctx, id).ifPresent(result::add);
+    }
+    return result;
   }
 
   @Override

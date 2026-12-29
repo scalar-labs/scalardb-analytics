@@ -30,11 +30,8 @@ import com.scalar.db.analytics.auth.authz.AccessControlEntryRepository;
 import com.scalar.db.analytics.auth.authz.AuthorizationService;
 import com.scalar.db.analytics.auth.authz.EffectivePermission;
 import com.scalar.db.analytics.auth.authz.GranteeType;
-import com.scalar.db.analytics.auth.authz.Permission;
 import com.scalar.db.analytics.auth.authz.PermissionSource;
 import com.scalar.db.analytics.auth.authz.ResourceNames;
-import com.scalar.db.analytics.auth.authz.ResourceRef;
-import com.scalar.db.analytics.auth.authz.ResourceType;
 import com.scalar.db.analytics.auth.authz.Role;
 import com.scalar.db.analytics.auth.authz.RoleAssignment;
 import com.scalar.db.analytics.auth.authz.RoleAssignmentRepository;
@@ -106,39 +103,71 @@ class PermissionUseCaseImplTest {
 
   @Test
   void grantPermissionById_shouldCreateAce() throws Exception {
-    when(authorizationService.authorizePermissionManagement(USER_ID, CATALOG_ID)).thenReturn(true);
+    when(authorizationService.authorize(
+            USER_ID,
+            PhysicalCatalogActions.MANAGE_PERMISSIONS,
+            PhysicalCatalogResourceType.CATALOG.ref(CATALOG_ID)))
+        .thenReturn(true);
 
     permissionUseCase.grantPermissionById(
-        USER_ID, GranteeType.USER, TARGET_USER_ID, Permission.CATALOG_READ, CATALOG_ID);
+        USER_ID,
+        GranteeType.USER,
+        TARGET_USER_ID,
+        PhysicalCatalogPermission.CATALOG_READ.permission(),
+        CATALOG_ID);
 
     verify(aceRepository)
         .create(
             eq(txContext),
             eq(
                 AccessControlEntry.create(
-                    GranteeType.USER, TARGET_USER_ID, CATALOG_ID, Permission.CATALOG_READ)));
+                    GranteeType.USER,
+                    TARGET_USER_ID,
+                    CATALOG_ID,
+                    PhysicalCatalogPermission.CATALOG_READ.permission())));
   }
 
   @Test
   void grantPermissionById_shouldThrowAccessDeniedWhenNotAuthorized() {
-    when(authorizationService.authorizePermissionManagement(USER_ID, CATALOG_ID)).thenReturn(false);
+    when(authorizationService.authorize(
+            USER_ID,
+            PhysicalCatalogActions.MANAGE_PERMISSIONS,
+            PhysicalCatalogResourceType.CATALOG.ref(CATALOG_ID)))
+        .thenReturn(false);
 
     assertThatThrownBy(
             () ->
                 permissionUseCase.grantPermissionById(
-                    USER_ID, GranteeType.USER, TARGET_USER_ID, Permission.CATALOG_READ, CATALOG_ID))
+                    USER_ID,
+                    GranteeType.USER,
+                    TARGET_USER_ID,
+                    PhysicalCatalogPermission.CATALOG_READ.permission(),
+                    CATALOG_ID))
         .isInstanceOf(AnalyticsException.class);
   }
 
   @Test
   void revokePermissionById_shouldDeleteAce() throws Exception {
-    when(authorizationService.authorizePermissionManagement(USER_ID, CATALOG_ID)).thenReturn(true);
+    when(authorizationService.authorize(
+            USER_ID,
+            PhysicalCatalogActions.MANAGE_PERMISSIONS,
+            PhysicalCatalogResourceType.CATALOG.ref(CATALOG_ID)))
+        .thenReturn(true);
 
     permissionUseCase.revokePermissionById(
-        USER_ID, GranteeType.USER, TARGET_USER_ID, Permission.CATALOG_READ, CATALOG_ID);
+        USER_ID,
+        GranteeType.USER,
+        TARGET_USER_ID,
+        PhysicalCatalogPermission.CATALOG_READ.permission(),
+        CATALOG_ID);
 
     verify(aceRepository)
-        .delete(txContext, GranteeType.USER, TARGET_USER_ID, CATALOG_ID, Permission.CATALOG_READ);
+        .delete(
+            txContext,
+            GranteeType.USER,
+            TARGET_USER_ID,
+            CATALOG_ID,
+            PhysicalCatalogPermission.CATALOG_READ.permission());
   }
 
   @Nested
@@ -171,10 +200,13 @@ class PermissionUseCaseImplTest {
 
     @Test
     void grantNamespacePermissionById_shouldRejectWithoutCreatingAce() throws Exception {
-      when(authorizationService.authorizePermissionManagement(USER_ID, CATALOG_ID))
+      when(authorizationService.authorize(
+              USER_ID,
+              PhysicalCatalogActions.MANAGE_PERMISSIONS,
+              PhysicalCatalogResourceType.CATALOG.ref(CATALOG_ID)))
           .thenReturn(true);
       when(authorizationService.isAclDelegated(
-              new ResourceRef(ResourceType.NAMESPACE, namespace.getId(), ScalarDbProvider.TYPE)))
+              PhysicalCatalogResourceType.NAMESPACE.ref(namespace.getId())))
           .thenReturn(true);
 
       assertThatThrownBy(
@@ -183,7 +215,7 @@ class PermissionUseCaseImplTest {
                       USER_ID,
                       GranteeType.USER,
                       TARGET_USER_ID,
-                      Permission.NAMESPACE_READ,
+                      PhysicalCatalogPermission.NAMESPACE_READ.permission(),
                       namespace.getId()))
           .isInstanceOfSatisfying(
               AnalyticsException.class,
@@ -200,10 +232,13 @@ class PermissionUseCaseImplTest {
 
     @Test
     void grantTablePermissionById_shouldRejectWithoutCreatingAce() throws Exception {
-      when(authorizationService.authorizePermissionManagement(USER_ID, CATALOG_ID))
+      when(authorizationService.authorize(
+              USER_ID,
+              PhysicalCatalogActions.MANAGE_PERMISSIONS,
+              PhysicalCatalogResourceType.CATALOG.ref(CATALOG_ID)))
           .thenReturn(true);
       when(authorizationService.isAclDelegated(
-              new ResourceRef(ResourceType.TABLE, table.getInfo().getId(), ScalarDbProvider.TYPE)))
+              PhysicalCatalogResourceType.TABLE.ref(table.getInfo().getId())))
           .thenReturn(true);
 
       assertThatThrownBy(
@@ -212,7 +247,7 @@ class PermissionUseCaseImplTest {
                       USER_ID,
                       GranteeType.ROLE,
                       ROLE_ID,
-                      Permission.TABLE_READ,
+                      PhysicalCatalogPermission.TABLE_READ.permission(),
                       table.getInfo().getId()))
           .isInstanceOfSatisfying(
               AnalyticsException.class,
@@ -233,7 +268,10 @@ class PermissionUseCaseImplTest {
       when(namespaceRepository.findByDataSourceIdAndNames(
               txContext, scalarDbDataSource.getId(), List.of("ns")))
           .thenReturn(Optional.of(namespace));
-      when(authorizationService.authorizePermissionManagement(USER_ID, CATALOG_ID))
+      when(authorizationService.authorize(
+              USER_ID,
+              PhysicalCatalogActions.MANAGE_PERMISSIONS,
+              PhysicalCatalogResourceType.CATALOG.ref(CATALOG_ID)))
           .thenReturn(true);
       when(authorizationService.isAclDelegated(any())).thenReturn(true);
 
@@ -243,7 +281,7 @@ class PermissionUseCaseImplTest {
                       USER_ID,
                       GranteeType.USER,
                       "alice",
-                      Permission.NAMESPACE_READ,
+                      PhysicalCatalogPermission.NAMESPACE_READ.permission(),
                       "catalog",
                       "scalardb_ds",
                       List.of("ns")))
@@ -257,23 +295,36 @@ class PermissionUseCaseImplTest {
 
     @Test
     void grantNamespacePermission_whenNotDelegated_shouldCreateAce() throws Exception {
-      when(authorizationService.authorizePermissionManagement(USER_ID, CATALOG_ID))
+      when(authorizationService.authorize(
+              USER_ID,
+              PhysicalCatalogActions.MANAGE_PERMISSIONS,
+              PhysicalCatalogResourceType.CATALOG.ref(CATALOG_ID)))
           .thenReturn(true);
       when(authorizationService.isAclDelegated(any())).thenReturn(false);
 
       permissionUseCase.grantPermissionById(
-          USER_ID, GranteeType.USER, TARGET_USER_ID, Permission.NAMESPACE_READ, namespace.getId());
+          USER_ID,
+          GranteeType.USER,
+          TARGET_USER_ID,
+          PhysicalCatalogPermission.NAMESPACE_READ.permission(),
+          namespace.getId());
 
       verify(aceRepository)
           .create(
               txContext,
               AccessControlEntry.create(
-                  GranteeType.USER, TARGET_USER_ID, namespace.getId(), Permission.NAMESPACE_READ));
+                  GranteeType.USER,
+                  TARGET_USER_ID,
+                  namespace.getId(),
+                  PhysicalCatalogPermission.NAMESPACE_READ.permission()));
     }
 
     @Test
     void grantNamespacePermission_whenNotAuthorized_shouldDenyBeforeCheckingDelegation() {
-      when(authorizationService.authorizePermissionManagement(USER_ID, CATALOG_ID))
+      when(authorizationService.authorize(
+              USER_ID,
+              PhysicalCatalogActions.MANAGE_PERMISSIONS,
+              PhysicalCatalogResourceType.CATALOG.ref(CATALOG_ID)))
           .thenReturn(false);
 
       assertThatThrownBy(
@@ -282,7 +333,7 @@ class PermissionUseCaseImplTest {
                       USER_ID,
                       GranteeType.USER,
                       TARGET_USER_ID,
-                      Permission.NAMESPACE_READ,
+                      PhysicalCatalogPermission.NAMESPACE_READ.permission(),
                       namespace.getId()))
           .isInstanceOfSatisfying(
               AnalyticsException.class,
@@ -293,11 +344,18 @@ class PermissionUseCaseImplTest {
     @Test
     void revokeNamespacePermission_shouldStillDeleteAce() throws Exception {
       // Revoking stays allowed so that ACEs stored before delegation was enabled can be removed.
-      when(authorizationService.authorizePermissionManagement(USER_ID, CATALOG_ID))
+      when(authorizationService.authorize(
+              USER_ID,
+              PhysicalCatalogActions.MANAGE_PERMISSIONS,
+              PhysicalCatalogResourceType.CATALOG.ref(CATALOG_ID)))
           .thenReturn(true);
 
       permissionUseCase.revokePermissionById(
-          USER_ID, GranteeType.USER, TARGET_USER_ID, Permission.NAMESPACE_READ, namespace.getId());
+          USER_ID,
+          GranteeType.USER,
+          TARGET_USER_ID,
+          PhysicalCatalogPermission.NAMESPACE_READ.permission(),
+          namespace.getId());
 
       verify(aceRepository)
           .delete(
@@ -305,7 +363,7 @@ class PermissionUseCaseImplTest {
               GranteeType.USER,
               TARGET_USER_ID,
               namespace.getId(),
-              Permission.NAMESPACE_READ);
+              PhysicalCatalogPermission.NAMESPACE_READ.permission());
     }
   }
 
@@ -313,7 +371,11 @@ class PermissionUseCaseImplTest {
   void listPermissionsById_selfQuery_shouldReturnDirectAndRolePermissions() throws Exception {
     // Direct ACEs
     AccessControlEntry directAce =
-        AccessControlEntry.create(GranteeType.USER, USER_ID, CATALOG_ID, Permission.CATALOG_READ);
+        AccessControlEntry.create(
+            GranteeType.USER,
+            USER_ID,
+            CATALOG_ID,
+            PhysicalCatalogPermission.CATALOG_READ.permission());
     when(aceRepository.findByGrantee(txContext, GranteeType.USER, USER_ID))
         .thenReturn(List.of(directAce));
 
@@ -325,7 +387,10 @@ class PermissionUseCaseImplTest {
 
     AccessControlEntry roleAce =
         AccessControlEntry.create(
-            GranteeType.ROLE, ROLE_ID, CATALOG_ID, Permission.DATA_SOURCE_READ);
+            GranteeType.ROLE,
+            ROLE_ID,
+            CATALOG_ID,
+            PhysicalCatalogPermission.DATA_SOURCE_READ.permission());
     when(aceRepository.findByGrantee(txContext, GranteeType.ROLE, ROLE_ID))
         .thenReturn(List.of(roleAce));
 
@@ -335,11 +400,15 @@ class PermissionUseCaseImplTest {
     assertThat(result.get(0))
         .isEqualTo(
             new EffectivePermission(
-                Permission.CATALOG_READ, CATALOG_ID, PermissionSource.DIRECT, null, null));
+                PhysicalCatalogPermission.CATALOG_READ.permission(),
+                CATALOG_ID,
+                PermissionSource.DIRECT,
+                null,
+                null));
     assertThat(result.get(1))
         .isEqualTo(
             new EffectivePermission(
-                Permission.DATA_SOURCE_READ,
+                PhysicalCatalogPermission.DATA_SOURCE_READ.permission(),
                 CATALOG_ID,
                 PermissionSource.VIA_ROLE,
                 ROLE_ID,
@@ -391,11 +460,20 @@ class PermissionUseCaseImplTest {
         .thenReturn(
             List.of(
                 AccessControlEntry.create(
-                    GranteeType.USER, USER_ID, CATALOG_ID, Permission.CATALOG_READ),
+                    GranteeType.USER,
+                    USER_ID,
+                    CATALOG_ID,
+                    PhysicalCatalogPermission.CATALOG_READ.permission()),
                 AccessControlEntry.create(
-                    GranteeType.USER, USER_ID, namespace.getId(), Permission.NAMESPACE_READ),
+                    GranteeType.USER,
+                    USER_ID,
+                    namespace.getId(),
+                    PhysicalCatalogPermission.NAMESPACE_READ.permission()),
                 AccessControlEntry.create(
-                    GranteeType.USER, USER_ID, table.getInfo().getId(), Permission.TABLE_READ)));
+                    GranteeType.USER,
+                    USER_ID,
+                    table.getInfo().getId(),
+                    PhysicalCatalogPermission.TABLE_READ.permission())));
     // The same table again through a role: its names must not be looked up a second time.
     when(roleAssignmentRepository.findByUserId(txContext, USER_ID))
         .thenReturn(List.of(new RoleAssignment(USER_ID, ROLE_ID)));
@@ -405,7 +483,10 @@ class PermissionUseCaseImplTest {
         .thenReturn(
             List.of(
                 AccessControlEntry.create(
-                    GranteeType.ROLE, ROLE_ID, table.getInfo().getId(), Permission.TABLE_READ)));
+                    GranteeType.ROLE,
+                    ROLE_ID,
+                    table.getInfo().getId(),
+                    PhysicalCatalogPermission.TABLE_READ.permission())));
 
     List<EffectivePermission> result = permissionUseCase.listPermissionsById(USER_ID, USER_ID);
 
@@ -431,7 +512,10 @@ class PermissionUseCaseImplTest {
         .thenReturn(
             List.of(
                 AccessControlEntry.create(
-                    GranteeType.USER, USER_ID, missingTableId, Permission.TABLE_READ)));
+                    GranteeType.USER,
+                    USER_ID,
+                    missingTableId,
+                    PhysicalCatalogPermission.TABLE_READ.permission())));
     when(roleAssignmentRepository.findByUserId(txContext, USER_ID)).thenReturn(List.of());
     when(tableRepository.findById(txContext, missingTableId)).thenReturn(Optional.empty());
 
@@ -500,7 +584,7 @@ class PermissionUseCaseImplTest {
           USER_ID,
           GranteeType.USER,
           "alice",
-          Permission.TABLE_READ,
+          PhysicalCatalogPermission.TABLE_READ.permission(),
           "catalog",
           "ds",
           List.of("ns1", "ns2"),
@@ -526,7 +610,11 @@ class PermissionUseCaseImplTest {
       assertAnalyticsError(
           () ->
               permissionUseCase.grantCatalogPermission(
-                  USER_ID, GranteeType.USER, "bob", Permission.CATALOG_READ, "catalog"),
+                  USER_ID,
+                  GranteeType.USER,
+                  "bob",
+                  PhysicalCatalogPermission.CATALOG_READ.permission(),
+                  "catalog"),
           AnalyticsErrorCode.USER_NOT_FOUND,
           Map.of("username", "bob"));
     }
@@ -538,7 +626,11 @@ class PermissionUseCaseImplTest {
       assertAnalyticsError(
           () ->
               permissionUseCase.grantCatalogPermission(
-                  USER_ID, GranteeType.ROLE, "analyst", Permission.CATALOG_READ, "catalog"),
+                  USER_ID,
+                  GranteeType.ROLE,
+                  "analyst",
+                  PhysicalCatalogPermission.CATALOG_READ.permission(),
+                  "catalog"),
           AnalyticsErrorCode.ROLE_NOT_FOUND,
           Map.of("role_name", "analyst"));
     }
@@ -612,7 +704,11 @@ class PermissionUseCaseImplTest {
       assertAnalyticsError(
           () ->
               permissionUseCase.grantPermissionById(
-                  USER_ID, GranteeType.USER, TARGET_USER_ID, Permission.TABLE_READ, tableId),
+                  USER_ID,
+                  GranteeType.USER,
+                  TARGET_USER_ID,
+                  PhysicalCatalogPermission.TABLE_READ.permission(),
+                  tableId),
           AnalyticsErrorCode.TABLE_NOT_FOUND,
           Map.of("table_id", tableId.toString()));
     }
@@ -630,7 +726,7 @@ class PermissionUseCaseImplTest {
                   USER_ID,
                   GranteeType.USER,
                   TARGET_USER_ID,
-                  Permission.TABLE_READ,
+                  PhysicalCatalogPermission.TABLE_READ.permission(),
                   table.getInfo().getId()),
           AnalyticsErrorCode.DATA_INCONSISTENCY,
           Map.of(

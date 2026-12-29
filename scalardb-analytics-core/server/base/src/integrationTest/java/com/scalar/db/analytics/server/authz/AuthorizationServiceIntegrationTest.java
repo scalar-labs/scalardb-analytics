@@ -12,15 +12,14 @@ import com.scalar.db.analytics.api.error.AnalyticsException;
 import com.scalar.db.analytics.auth.UserUseCase;
 import com.scalar.db.analytics.auth.authz.AuthorizationService;
 import com.scalar.db.analytics.auth.authz.GranteeType;
-import com.scalar.db.analytics.auth.authz.Permission;
-import com.scalar.db.analytics.auth.authz.PermissionRequirement;
 import com.scalar.db.analytics.auth.authz.ResourceRef;
-import com.scalar.db.analytics.auth.authz.ResourceType;
 import com.scalar.db.analytics.physicalcatalog.CatalogUseCase;
 import com.scalar.db.analytics.physicalcatalog.PermissionUseCase;
+import com.scalar.db.analytics.physicalcatalog.PhysicalCatalogActions;
+import com.scalar.db.analytics.physicalcatalog.PhysicalCatalogPermission;
+import com.scalar.db.analytics.physicalcatalog.PhysicalCatalogResourceType;
 import com.scalar.db.analytics.server.support.UseCaseIntegrationTestBase;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import org.junit.jupiter.api.AfterAll;
@@ -100,24 +99,30 @@ class AuthorizationServiceIntegrationTest extends UseCaseIntegrationTestBase {
     UUID adminId = adminUserId();
 
     permissionUseCase.grantCatalogPermission(
-        adminId, GranteeType.USER, "alice-authz", Permission.CATALOG_READ, "authz-test-catalog");
+        adminId,
+        GranteeType.USER,
+        "alice-authz",
+        PhysicalCatalogPermission.CATALOG_READ.permission(),
+        "authz-test-catalog");
 
     try {
-      ResourceRef catalogRef = new ResourceRef(ResourceType.CATALOG, testCatalogId);
+      ResourceRef catalogRef = PhysicalCatalogResourceType.CATALOG.ref(testCatalogId);
       boolean authorized =
           authorizationService.authorize(
-              aliceUserId,
-              List.of(new PermissionRequirement(catalogRef, Set.of(Permission.CATALOG_READ))));
+              aliceUserId, PhysicalCatalogActions.GET_CATALOG, catalogRef);
       assertThat(authorized).isTrue();
 
       boolean notAuthorized =
           authorizationService.authorize(
-              aliceUserId,
-              List.of(new PermissionRequirement(catalogRef, Set.of(Permission.CATALOG_WRITE))));
+              aliceUserId, PhysicalCatalogActions.REGISTER_DATA_SOURCE, catalogRef);
       assertThat(notAuthorized).isFalse();
     } finally {
       permissionUseCase.revokeCatalogPermission(
-          adminId, GranteeType.USER, "alice-authz", Permission.CATALOG_READ, "authz-test-catalog");
+          adminId,
+          GranteeType.USER,
+          "alice-authz",
+          PhysicalCatalogPermission.CATALOG_READ.permission(),
+          "authz-test-catalog");
     }
   }
 
@@ -125,35 +130,45 @@ class AuthorizationServiceIntegrationTest extends UseCaseIntegrationTestBase {
   void filterAuthorized_shouldFilterByPermission() {
     UUID adminId = adminUserId();
 
-    // The requirements mapper derives the resource from each item so that filterAuthorized is
+    // The resource mapper derives the resource from each item so that filterAuthorized is
     // exercised per resource, not against a single fixed catalog.
-    Function<UUID, List<PermissionRequirement>> requirementsMapper =
-        id ->
-            List.of(
-                new PermissionRequirement(
-                    new ResourceRef(ResourceType.CATALOG, id), Set.of(Permission.CATALOG_READ)));
+    Function<UUID, ResourceRef> resourceMapper = PhysicalCatalogResourceType.CATALOG::ref;
 
     // Grant alice CATALOG_READ on only the first catalog
     permissionUseCase.grantCatalogPermission(
-        adminId, GranteeType.USER, "alice-authz", Permission.CATALOG_READ, "authz-test-catalog");
+        adminId,
+        GranteeType.USER,
+        "alice-authz",
+        PhysicalCatalogPermission.CATALOG_READ.permission(),
+        "authz-test-catalog");
 
     try {
       // alice should get only the catalog she has permission on, filtering out the other one
       var filtered =
           authorizationService.filterAuthorized(
-              aliceUserId, List.of(testCatalogId, testCatalogId2), requirementsMapper);
+              aliceUserId,
+              PhysicalCatalogActions.GET_CATALOG,
+              List.of(testCatalogId, testCatalogId2),
+              resourceMapper);
 
       assertThat(filtered).containsExactly(testCatalogId);
 
       // SUPERADMIN should get all items
       var adminFiltered =
           authorizationService.filterAuthorized(
-              adminId, List.of(testCatalogId, testCatalogId2), requirementsMapper);
+              adminId,
+              PhysicalCatalogActions.GET_CATALOG,
+              List.of(testCatalogId, testCatalogId2),
+              resourceMapper);
 
       assertThat(adminFiltered).containsExactly(testCatalogId, testCatalogId2);
     } finally {
       permissionUseCase.revokeCatalogPermission(
-          adminId, GranteeType.USER, "alice-authz", Permission.CATALOG_READ, "authz-test-catalog");
+          adminId,
+          GranteeType.USER,
+          "alice-authz",
+          PhysicalCatalogPermission.CATALOG_READ.permission(),
+          "authz-test-catalog");
     }
   }
 }

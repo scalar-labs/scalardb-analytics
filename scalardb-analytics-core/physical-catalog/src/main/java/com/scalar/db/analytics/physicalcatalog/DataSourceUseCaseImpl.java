@@ -4,6 +4,10 @@
  */
 package com.scalar.db.analytics.physicalcatalog;
 
+import static com.scalar.db.analytics.physicalcatalog.PhysicalCatalogActions.DELETE_DATA_SOURCE;
+import static com.scalar.db.analytics.physicalcatalog.PhysicalCatalogActions.GET_DATA_SOURCE;
+import static com.scalar.db.analytics.physicalcatalog.PhysicalCatalogActions.REGISTER_DATA_SOURCE;
+
 import com.scalar.db.analytics.api.error.AnalyticsErrorCode;
 import com.scalar.db.analytics.api.error.AnalyticsException;
 import com.scalar.db.analytics.api.model.Catalog;
@@ -13,10 +17,7 @@ import com.scalar.db.analytics.api.model.RegisterDataSourceResult;
 import com.scalar.db.analytics.api.request.RegisterDataSourceRequest;
 import com.scalar.db.analytics.auth.authz.AccessControlEntryRepository;
 import com.scalar.db.analytics.auth.authz.AuthorizationService;
-import com.scalar.db.analytics.auth.authz.Permission;
-import com.scalar.db.analytics.auth.authz.PermissionRequirement;
 import com.scalar.db.analytics.auth.authz.ResourceRef;
-import com.scalar.db.analytics.auth.authz.ResourceType;
 import com.scalar.db.analytics.repository.transaction.RepositoryTransactionContext;
 import com.scalar.db.analytics.repository.transaction.RepositoryTransactionManager;
 import com.scalar.db.analytics.schema.SchemaResolver;
@@ -24,7 +25,6 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 public class DataSourceUseCaseImpl<T extends RepositoryTransactionContext>
@@ -79,7 +79,7 @@ public class DataSourceUseCaseImpl<T extends RepositoryTransactionContext>
     if (dataSource.isEmpty()) {
       return Optional.empty();
     }
-    if (!authorizationService.authorize(userId, dataSourceReadRequirements(dataSource.get()))) {
+    if (!authorizationService.authorize(userId, GET_DATA_SOURCE, dataSourceRef(dataSource.get()))) {
       throw new AnalyticsException(
           AnalyticsErrorCode.ACCESS_DENIED,
           Map.of(
@@ -97,7 +97,7 @@ public class DataSourceUseCaseImpl<T extends RepositoryTransactionContext>
     if (dataSource.isEmpty()) {
       return Optional.empty();
     }
-    if (!authorizationService.authorize(userId, dataSourceReadRequirements(dataSource.get()))) {
+    if (!authorizationService.authorize(userId, GET_DATA_SOURCE, dataSourceRef(dataSource.get()))) {
       throw new AnalyticsException(
           AnalyticsErrorCode.ACCESS_DENIED,
           Map.of("user_id", userId.toString(), "data_source_name", dataSourceId.toString()));
@@ -110,7 +110,7 @@ public class DataSourceUseCaseImpl<T extends RepositoryTransactionContext>
     List<DataSource> dataSources =
         dataSourceQueryService.listByCatalogName(txManager.single(), catalogName);
     return authorizationService.filterAuthorized(
-        userId, dataSources, DataSourceUseCaseImpl::dataSourceReadRequirements);
+        userId, GET_DATA_SOURCE, dataSources, DataSourceUseCaseImpl::dataSourceRef);
   }
 
   @Override
@@ -125,10 +125,8 @@ public class DataSourceUseCaseImpl<T extends RepositoryTransactionContext>
           }
           if (!authorizationService.authorize(
               userId,
-              List.of(
-                  new PermissionRequirement(
-                      new ResourceRef(ResourceType.CATALOG, catalog.get().getId()),
-                      Set.of(Permission.CATALOG_WRITE, Permission.CATALOG_ADMIN))))) {
+              REGISTER_DATA_SOURCE,
+              PhysicalCatalogResourceType.CATALOG.ref(catalog.get().getId()))) {
             throw new AnalyticsException(
                 AnalyticsErrorCode.ACCESS_DENIED,
                 Map.of(
@@ -150,7 +148,7 @@ public class DataSourceUseCaseImpl<T extends RepositoryTransactionContext>
             return false;
           }
           if (!authorizationService.authorize(
-              userId, dataSourceAdminRequirements(dataSource.get()))) {
+              userId, DELETE_DATA_SOURCE, dataSourceRef(dataSource.get()))) {
             throw new AnalyticsException(
                 AnalyticsErrorCode.ACCESS_DENIED,
                 Map.of(
@@ -172,7 +170,7 @@ public class DataSourceUseCaseImpl<T extends RepositoryTransactionContext>
             return false;
           }
           if (!authorizationService.authorize(
-              userId, dataSourceAdminRequirements(dataSource.get()))) {
+              userId, DELETE_DATA_SOURCE, dataSourceRef(dataSource.get()))) {
             throw new AnalyticsException(
                 AnalyticsErrorCode.ACCESS_DENIED,
                 Map.of("user_id", userId.toString(), "data_source_name", dataSourceId.toString()));
@@ -199,23 +197,7 @@ public class DataSourceUseCaseImpl<T extends RepositoryTransactionContext>
     }
   }
 
-  private static List<PermissionRequirement> dataSourceReadRequirements(DataSource dataSource) {
-    return List.of(
-        new PermissionRequirement(
-            new ResourceRef(ResourceType.DATA_SOURCE, dataSource.getId()),
-            Set.of(Permission.DATA_SOURCE_READ, Permission.DATA_SOURCE_ADMIN)),
-        new PermissionRequirement(
-            new ResourceRef(ResourceType.CATALOG, dataSource.getCatalogId()),
-            Set.of(Permission.CATALOG_READ, Permission.CATALOG_ADMIN)));
-  }
-
-  private static List<PermissionRequirement> dataSourceAdminRequirements(DataSource dataSource) {
-    return List.of(
-        new PermissionRequirement(
-            new ResourceRef(ResourceType.DATA_SOURCE, dataSource.getId()),
-            Set.of(Permission.DATA_SOURCE_ADMIN)),
-        new PermissionRequirement(
-            new ResourceRef(ResourceType.CATALOG, dataSource.getCatalogId()),
-            Set.of(Permission.CATALOG_ADMIN)));
+  private static ResourceRef dataSourceRef(DataSource dataSource) {
+    return PhysicalCatalogResourceType.DATA_SOURCE.ref(dataSource.getId());
   }
 }

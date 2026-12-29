@@ -4,6 +4,8 @@
  */
 package com.scalar.db.analytics.physicalcatalog;
 
+import static com.scalar.db.analytics.physicalcatalog.PhysicalCatalogActions.DELETE_CATALOG;
+import static com.scalar.db.analytics.physicalcatalog.PhysicalCatalogActions.GET_CATALOG;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -80,7 +82,7 @@ class CatalogUseCaseImplTest {
     testCatalog = Catalog.of(CATALOG_ID, CATALOG_NAME);
 
     org.mockito.Mockito.lenient()
-        .when(authorizationService.authorize(any(), any()))
+        .when(authorizationService.authorize(any(), any(), any()))
         .thenReturn(true);
     org.mockito.Mockito.lenient()
         .when(authorizationService.authorizeSuperAdmin(any()))
@@ -119,14 +121,15 @@ class CatalogUseCaseImplTest {
     Optional<Catalog> result = catalogUseCase.findCatalog(USER_ID, CATALOG_NAME);
 
     assertThat(result).isPresent().contains(testCatalog);
-    verify(authorizationService).authorize(eq(USER_ID), any());
+    verify(authorizationService)
+        .authorize(USER_ID, GET_CATALOG, PhysicalCatalogResourceType.CATALOG.ref(CATALOG_ID));
   }
 
   @Test
   void findCatalog_whenAccessDenied_shouldThrowException() throws Throwable {
     when(catalogRepository.findByName(any(), eq(CATALOG_NAME)))
         .thenReturn(Optional.of(testCatalog));
-    when(authorizationService.authorize(eq(USER_ID), any())).thenReturn(false);
+    when(authorizationService.authorize(eq(USER_ID), any(), any())).thenReturn(false);
 
     assertThatThrownBy(() -> catalogUseCase.findCatalog(USER_ID, CATALOG_NAME))
         .isInstanceOf(AnalyticsException.class);
@@ -139,7 +142,7 @@ class CatalogUseCaseImplTest {
     Optional<Catalog> result = catalogUseCase.findCatalog(USER_ID, CATALOG_NAME);
 
     assertThat(result).isEmpty();
-    verify(authorizationService, never()).authorize(any(), any());
+    verify(authorizationService, never()).authorize(any(), any(), any());
   }
 
   // describeCatalogById
@@ -151,13 +154,14 @@ class CatalogUseCaseImplTest {
     Optional<Catalog> result = catalogUseCase.describeCatalogById(USER_ID, CATALOG_ID);
 
     assertThat(result).isPresent().contains(testCatalog);
-    verify(authorizationService).authorize(eq(USER_ID), any());
+    verify(authorizationService)
+        .authorize(USER_ID, GET_CATALOG, PhysicalCatalogResourceType.CATALOG.ref(CATALOG_ID));
   }
 
   @Test
   void describeCatalogById_whenAccessDenied_shouldThrowException() throws Throwable {
     when(catalogRepository.findById(any(), eq(CATALOG_ID))).thenReturn(Optional.of(testCatalog));
-    when(authorizationService.authorize(eq(USER_ID), any())).thenReturn(false);
+    when(authorizationService.authorize(eq(USER_ID), any(), any())).thenReturn(false);
 
     assertThatThrownBy(() -> catalogUseCase.describeCatalogById(USER_ID, CATALOG_ID))
         .isInstanceOf(AnalyticsException.class);
@@ -170,7 +174,7 @@ class CatalogUseCaseImplTest {
     Optional<Catalog> result = catalogUseCase.describeCatalogById(USER_ID, CATALOG_ID);
 
     assertThat(result).isEmpty();
-    verify(authorizationService, never()).authorize(any(), any());
+    verify(authorizationService, never()).authorize(any(), any(), any());
   }
 
   // listAllCatalogs
@@ -179,7 +183,8 @@ class CatalogUseCaseImplTest {
   void listAllCatalogs_shouldFilterUnauthorizedCatalogs() throws Throwable {
     Catalog c2 = Catalog.of(UUID.randomUUID(), "other-catalog");
     when(catalogRepository.list(any())).thenReturn(List.of(testCatalog, c2));
-    when(authorizationService.filterAuthorized(eq(USER_ID), any(), any())).thenReturn(List.of(c2));
+    when(authorizationService.filterAuthorized(eq(USER_ID), eq(GET_CATALOG), any(), any()))
+        .thenReturn(List.of(c2));
 
     List<Catalog> result = catalogUseCase.listAllCatalogs(USER_ID);
 
@@ -205,7 +210,8 @@ class CatalogUseCaseImplTest {
     boolean result = catalogUseCase.deleteCatalog(USER_ID, CATALOG_NAME, false);
 
     assertThat(result).isTrue();
-    verify(authorizationService).authorize(eq(USER_ID), any());
+    verify(authorizationService)
+        .authorize(USER_ID, DELETE_CATALOG, PhysicalCatalogResourceType.CATALOG.ref(CATALOG_ID));
     verify(aceRepository).deleteByResourceId(transactionContext, CATALOG_ID);
     verify(catalogRepository).deleteByName(transactionContext, CATALOG_NAME);
   }
@@ -221,7 +227,7 @@ class CatalogUseCaseImplTest {
             });
     when(catalogRepository.findByName(transactionContext, CATALOG_NAME))
         .thenReturn(Optional.of(testCatalog));
-    when(authorizationService.authorize(eq(USER_ID), any())).thenReturn(false);
+    when(authorizationService.authorize(eq(USER_ID), any(), any())).thenReturn(false);
 
     assertThatThrownBy(() -> catalogUseCase.deleteCatalog(USER_ID, CATALOG_NAME, false))
         .isInstanceOf(AnalyticsException.class);
@@ -286,7 +292,8 @@ class CatalogUseCaseImplTest {
     boolean result = catalogUseCase.deleteCatalogById(USER_ID, CATALOG_ID, false);
 
     assertThat(result).isTrue();
-    verify(authorizationService).authorize(eq(USER_ID), any());
+    verify(authorizationService)
+        .authorize(USER_ID, DELETE_CATALOG, PhysicalCatalogResourceType.CATALOG.ref(CATALOG_ID));
     verify(aceRepository).deleteByResourceId(transactionContext, CATALOG_ID);
     verify(catalogRepository).deleteByName(transactionContext, CATALOG_NAME);
   }
@@ -302,7 +309,7 @@ class CatalogUseCaseImplTest {
             });
     when(catalogRepository.findById(transactionContext, CATALOG_ID))
         .thenReturn(Optional.of(testCatalog));
-    when(authorizationService.authorize(eq(USER_ID), any())).thenReturn(false);
+    when(authorizationService.authorize(eq(USER_ID), any(), any())).thenReturn(false);
 
     assertThatThrownBy(() -> catalogUseCase.deleteCatalogById(USER_ID, CATALOG_ID, false))
         .isInstanceOf(AnalyticsException.class);

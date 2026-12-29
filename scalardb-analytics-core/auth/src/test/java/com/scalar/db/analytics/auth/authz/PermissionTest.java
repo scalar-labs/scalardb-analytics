@@ -4,59 +4,44 @@
  */
 package com.scalar.db.analytics.auth.authz;
 
+import static com.scalar.db.analytics.auth.authz.TestAuthorizationModel.DOCUMENT;
+import static com.scalar.db.analytics.auth.authz.TestAuthorizationModel.FOLDER;
+import static com.scalar.db.analytics.auth.authz.TestAuthorizationModel.FOLDER_ADMIN;
+import static com.scalar.db.analytics.auth.authz.TestAuthorizationModel.READ_DOCUMENT;
+import static com.scalar.db.analytics.auth.authz.TestAuthorizationModel.READ_FOLDER;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 
 class PermissionTest {
-
-  @ParameterizedTest
-  @EnumSource(Permission.class)
-  void allPermissionsHaveAssociatedResourceType(Permission permission) {
-    assertThat(permission.resourceType()).isNotNull();
-  }
-
-  @ParameterizedTest
-  @EnumSource(Permission.class)
-  void allPermissionsHaveDeterministicId(Permission permission) {
-    UUID id1 = permission.id();
-    UUID id2 = permission.id();
-    assertThat(id1).isNotNull().isEqualTo(id2);
+  @Test
+  void allows_shouldBeTrueOnlyForItsActions() {
+    assertThat(FOLDER_ADMIN.allows(READ_FOLDER)).isTrue();
+    assertThat(FOLDER_ADMIN.allows(READ_DOCUMENT)).isFalse();
   }
 
   @Test
-  void allPermissionsHaveUniqueIds() {
-    Set<UUID> ids = new HashSet<>();
-    for (Permission permission : Permission.values()) {
-      assertThat(ids.add(permission.id())).as("Duplicate id for " + permission.name()).isTrue();
-    }
+  void actionOfAnotherResourceType_shouldBeRejected() {
+    assertThatThrownBy(
+            () -> new Permission(UUID.randomUUID(), "test:X", FOLDER, Set.of(READ_DOCUMENT)))
+        .isInstanceOf(IllegalArgumentException.class);
   }
 
   @Test
-  void catalogPermissionsHaveCatalogResourceType() {
-    assertThat(Permission.CATALOG_READ.resourceType()).isEqualTo(ResourceType.CATALOG);
-    assertThat(Permission.CATALOG_WRITE.resourceType()).isEqualTo(ResourceType.CATALOG);
-    assertThat(Permission.CATALOG_ADMIN.resourceType()).isEqualTo(ResourceType.CATALOG);
+  void canWithActionOfAnotherResourceType_shouldBeRejected() {
+    ResourceRef document = new ResourceRef(DOCUMENT, UUID.randomUUID());
+
+    assertThatThrownBy(() -> Requirement.can(document, READ_FOLDER))
+        .isInstanceOf(IllegalArgumentException.class);
   }
 
   @Test
-  void dataSourcePermissionsHaveDataSourceResourceType() {
-    assertThat(Permission.DATA_SOURCE_READ.resourceType()).isEqualTo(ResourceType.DATA_SOURCE);
-    assertThat(Permission.DATA_SOURCE_ADMIN.resourceType()).isEqualTo(ResourceType.DATA_SOURCE);
-  }
-
-  @Test
-  void namespacePermissionHasNamespaceResourceType() {
-    assertThat(Permission.NAMESPACE_READ.resourceType()).isEqualTo(ResourceType.NAMESPACE);
-  }
-
-  @Test
-  void tablePermissionHasTableResourceType() {
-    assertThat(Permission.TABLE_READ.resourceType()).isEqualTo(ResourceType.TABLE);
+  void allOfWithoutParts_shouldBeRejected() {
+    assertThatThrownBy(() -> new Requirement.AllOf(List.of()))
+        .isInstanceOf(IllegalArgumentException.class);
   }
 }
