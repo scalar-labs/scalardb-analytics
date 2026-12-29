@@ -4,9 +4,9 @@
  */
 package com.scalar.db.analytics.server.config.auth;
 
-import com.scalar.db.analytics.repository.RepositoryTransactionManager;
 import com.scalar.db.analytics.repository.auth.AccessTokenRepository;
 import com.scalar.db.analytics.repository.impl.spring.transaction.SpringDataJdbcTransactionContext;
+import com.scalar.db.analytics.repository.transaction.RepositoryTransactionManager;
 import com.scalar.db.analytics.server.grpc.AuthenticationInterceptor;
 import com.scalar.db.analytics.usecase.auth.TokenValidationUseCase;
 import com.scalar.db.analytics.usecase.auth.TokenValidationUseCaseImpl;

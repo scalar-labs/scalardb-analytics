@@ -40,10 +40,10 @@ Catalog
 ## Catalog server structure
 
 The catalog server is a Spring Boot application. Its modules do not form a strict stack: the use
-cases and the domain services depend on interfaces (`usecase`, `repository`, `schema-resolver`),
-and only `server/base`, which wires the application together, depends on the implementations.
-The graph below shows the main-code dependencies between the server modules; every module also
-depends on `api` and `lib`, and those edges are left out:
+cases and the domain services depend on interfaces (`usecase`, `repository`,
+`repository-transaction`, `schema-resolver`), and only `server/base`, which wires the application
+together, depends on the implementations. The graph below shows the main-code dependencies between
+the server modules; every module also depends on `api` and `lib`, and those edges are left out:
 
 ```mermaid
 flowchart TD
@@ -52,6 +52,7 @@ flowchart TD
   usecaseImpl["usecase-impl<br/>one use case per operation: authorization, transactions, orchestration"]
   service["service<br/>domain services such as authorization"]
   repository["repository<br/>data-access interfaces"]
+  repositoryTransaction["repository-transaction<br/>transaction contract of the data-access interfaces"]
   repositoryImpl["repository-impl-spring-data-jdbc<br/>data access through ScalarDB SQL"]
   schemaResolver["schema-resolver<br/>SchemaResolver contract"]
   datasource["datasource-jdbc, datasource-scalardb<br/>schema readers"]
@@ -63,11 +64,12 @@ flowchart TD
   service --> repository
   repositoryImpl --> repository
   datasource --> schemaResolver
+  usecaseImpl & service & repository & repositoryImpl --> repositoryTransaction
   usecase & usecaseImpl & service & repository & repositoryImpl --> domain
 ```
 
-`server/base` also depends on `repository` and `domain` directly; those two edges are left out to
-keep the graph readable.
+`server/base` also depends on `repository`, `repository-transaction`, and `domain` directly; those
+three edges are left out to keep the graph readable.
 
 - `api` holds the models, error codes, and codecs shared with clients. `lib` holds small,
   dependency-free utilities such as functional interfaces that may throw. Both target Java 8 and
@@ -83,6 +85,11 @@ keep the graph readable.
   implementation, `DefaultSchemaResolver` in `server/base`, reads the source with the readers in
   `datasource-jdbc` and `datasource-scalardb`. An environment that embeds the catalog can declare
   its own `SchemaResolver` instead (see [Data sources](data-sources.md)).
+- `repository-transaction` holds the transaction contract that every data-access interface shares:
+  `RepositoryTransactionContext`, which each repository operation takes explicitly, and
+  `RepositoryTransactionManager`, through which use cases open transactions and which defines how
+  an implementation reports a conflict or a commit of unknown outcome. It holds nothing else, so
+  that data-access interfaces that cannot depend on each other can still run in one transaction.
 - `repository-impl-spring-data-jdbc` stores catalog metadata, whose tables are defined for
   ScalarDB. ScalarDB has no foreign keys or cascading deletes, so use cases enforce referential
   integrity themselves. Why the metadata is stored in ScalarDB is recorded in

@@ -19,6 +19,7 @@ dependencies {
     implementation(project(":lib"))
     implementation(project(":domain"))
     implementation(project(":repository"))
+    implementation(project(":repository-transaction"))
     implementation(libs.slf4j)
 }
 

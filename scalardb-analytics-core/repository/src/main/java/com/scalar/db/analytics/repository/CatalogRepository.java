@@ -5,6 +5,7 @@
 package com.scalar.db.analytics.repository;
 
 import com.scalar.db.analytics.api.model.Catalog;
+import com.scalar.db.analytics.repository.transaction.RepositoryTransactionContext;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;

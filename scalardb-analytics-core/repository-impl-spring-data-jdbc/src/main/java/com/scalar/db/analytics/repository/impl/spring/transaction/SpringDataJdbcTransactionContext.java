@@ -4,6 +4,6 @@
  */
 package com.scalar.db.analytics.repository.impl.spring.transaction;
 
-import com.scalar.db.analytics.repository.RepositoryTransactionContext;
+import com.scalar.db.analytics.repository.transaction.RepositoryTransactionContext;
 
 public class SpringDataJdbcTransactionContext implements RepositoryTransactionContext {}

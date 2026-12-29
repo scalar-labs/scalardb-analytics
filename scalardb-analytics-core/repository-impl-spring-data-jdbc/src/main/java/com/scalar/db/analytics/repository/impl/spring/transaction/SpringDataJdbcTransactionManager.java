@@ -6,8 +6,8 @@ package com.scalar.db.analytics.repository.impl.spring.transaction;
 
 import com.scalar.db.analytics.api.error.AnalyticsException;
 import com.scalar.db.analytics.lib.functional.ThrowableFunction;
-import com.scalar.db.analytics.repository.RepositoryTransactionManager;
 import com.scalar.db.analytics.repository.impl.spring.exception.TransactionConflicts;
+import com.scalar.db.analytics.repository.transaction.RepositoryTransactionManager;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
