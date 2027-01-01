@@ -1,6 +1,6 @@
 ---
 name: release-process
-description: This skill should be used when preparing, executing, or resuming a ScalarDB Analytics release — cutting a minor (X.Y.0) or patch (X.Y.Z) release, creating a release branch, tagging, or returning main to the next SNAPSHOT. Covers the release tracking issue, where the version lives, the order of operations, what release.yaml requires, and the follow-up steps that fail silently when skipped. Not applicable to routine dependency bumps, or to releasing ScalarDB itself.
+description: This skill should be used when preparing, executing, or resuming a ScalarDB Analytics release — cutting a minor (X.Y.0) or patch (X.Y.Z) release, creating a release branch, tagging, marking the latest release, or returning main to the next SNAPSHOT. Covers the release tracking issue, where the version lives, the order of operations, what release.yaml requires, and the follow-up steps that fail silently when skipped. Not applicable to routine dependency bumps, or to releasing ScalarDB itself.
 ---
 
 # ScalarDB Analytics Release Process
@@ -65,11 +65,15 @@ rg -n '^scalardb = "|val scalardb ' \
    ```bash
    git tag -a vX.Y.0 -m "Release vX.Y.0" <release-commit> && git push origin vX.Y.0
    ```
-7. **Roll over the `Next release` milestone** to `vX.Y.0`, as described in [Issue workflow](../../../docs/issue-workflow.md#at-each-release).
-8. **Return `main` to `X.(Y+1).0-SNAPSHOT`.** This is the step that gets forgotten — see section 6.
-9. **Update the Dependabot configuration** on `main` — see section 7. Add the block for `release/X.Y`, and retire the line that drops out of support (section 2).
-10. **Verify the outputs** listed in the tracking issue.
-11. **Hand over to the Enterprise release**, which moves its submodule to this `vX.Y.0` tag.
+7. **Mark the release as the latest** once `release.yaml` has succeeded: run `mark-latest-release.yaml` with `vX.Y.0` (section 9):
+   ```bash
+   gh workflow run mark-latest-release.yaml -f version=vX.Y.0
+   ```
+8. **Roll over the `Next release` milestone** to `vX.Y.0`, as described in [Issue workflow](../../../docs/issue-workflow.md#at-each-release).
+9. **Return `main` to `X.(Y+1).0-SNAPSHOT`.** This is the step that gets forgotten — see section 6.
+10. **Update the Dependabot configuration** on `main` — see section 7. Add the block for `release/X.Y`, and retire the line that drops out of support (section 2).
+11. **Verify the outputs** listed in the tracking issue.
+12. **Hand over to the Enterprise release**, which moves its submodule to this `vX.Y.0` tag.
 
 ## 5. Patch release (X.Y.Z, Z > 0)
 
@@ -82,14 +86,7 @@ A patch release is also needed when only the Enterprise repository has fixes: it
 3. Add the `## [vX.Y.Z] - YYYY-MM-DD` section and its compare link to `CHANGELOG.md` on that branch.
 4. Merge `build: release X.Y.Z`, setting `VERSION` and the ScalarDB dependency to `X.Y.Z`.
 5. Create and push the annotated tag `vX.Y.Z`.
-6. **Restore the `latest` tag of both images** when `X.Y` is not the newest line. `release.yaml` runs `make release` in `docker/cli` and `docker/server`, which pushes `latest` for every tag, so a patch for an older line moves `latest` of both images back to that line until #154 is fixed. After `release.yaml` succeeds, point them at the newest release again (the image tag has no `v` prefix, for example `3.21.0`):
-   ```bash
-   for image in scalardb-analytics-cli scalardb-analytics-server; do
-     docker buildx imagetools create \
-       -t ghcr.io/scalar-labs/$image:latest \
-       ghcr.io/scalar-labs/$image:<newest-version>
-   done
-   ```
+6. **Mark the release as the latest** if `X.Y` is the newest line, once `release.yaml` has succeeded: run `mark-latest-release.yaml` with `vX.Y.Z` (section 9). Skip this for an older line, so that `latest` stays on the newest release.
 7. Hand over to the Enterprise release.
 
 ## 6. Returning `main` to the next SNAPSHOT
@@ -116,9 +113,15 @@ Triggered by pushing a tag matching `v[0-9]+.[0-9]+.[0-9]+`:
 |-----|--------|
 | `verify-version` | Fails unless the tag equals `v` + `VERSION`. Every publishing job waits for it |
 | `release-to-maven-central` | The Spark assembly `scalardb-analytics-spark-all-<spark>_<scala>` via `mill sparkAll.__.publishSonatypeCentral` |
-| `release-to-ghcr` | The CLI and server images to GHCR |
-| `create-github-release` | GitHub release with the changelog section as notes, the CLI fat JAR, and the generated `scalardb-analytics-status-codes.mdx` |
+| `release-to-ghcr` | The CLI and server images to GHCR, under the version tag only |
+| `create-github-release` | GitHub release with the changelog section as notes, the CLI fat JAR, and the generated `scalardb-analytics-status-codes.mdx`, not marked as Latest |
 
 The workflows need `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `MAVEN_CENTRAL_GPG_PASSPHRASE`, `MAVEN_CENTRAL_GPG_SECRET_KEY` and `CR_PAT` on this repository.
 
 One precondition is checked late: `CHANGELOG.md` must contain a non-empty `## [<tag>]` section — an unprefixed heading such as `## [3.19.0]` will not be found. The check runs in `create-github-release`, after Maven Central and GHCR have published, so a missing or empty section fails the release only once the artifacts are out. Check the heading yourself before tagging.
+
+## 9. Marking the latest release
+
+`release.yaml` never moves the `latest` tag of the CLI and server images or the GitHub "Latest" release. Every maintained line is released from its own branch, so a patch for an older line can come after a newer release, and whether a release is the newest is decided by the person releasing it. The GitHub "Latest" release matters beyond the Releases page: `releases/latest` links resolve to it, and the CLI JAR is attached to each release.
+
+`mark-latest-release.yaml` on `main` moves both, by hand. It takes a release tag such as `v3.21.0` and fails unless that GitHub release exists. Its `images` job points `latest` of `ghcr.io/scalar-labs/scalardb-analytics-cli` and `ghcr.io/scalar-labs/scalardb-analytics-server` at the images of that version without rebuilding them; its `github-release` job then marks the GitHub release as Latest, only after the images job succeeded. Run the workflow again with the right tag to undo a mistake.

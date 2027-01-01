@@ -72,7 +72,7 @@ The Makefile automatically:
 - Tags the image as `ghcr.io/scalar-labs/scalardb-analytics-server`
 
 `make push` and `make release` need write access to the `ghcr.io/scalar-labs/scalardb-analytics-server` package.
-Release images are pushed by the `release-to-ghcr` job of [`.github/workflows/release.yaml`](../../../.github/workflows/release.yaml), so you do not normally run them by hand.
+Release images are pushed by the `release-to-ghcr` job of [`.github/workflows/release.yaml`](../../../.github/workflows/release.yaml), so you do not normally run them by hand. They push only the versioned image, never `latest`: the `latest` tag is moved by `mark-latest-release.yaml` after a release of the newest line.
 
 ### Using Docker directly
 

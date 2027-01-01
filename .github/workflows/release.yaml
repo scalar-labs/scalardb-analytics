@@ -171,12 +171,14 @@ jobs:
         run: |
           set -euo pipefail
           version="${{ steps.version.outputs.version }}"
+          # Never mark the release as Latest here: mark-latest-release.yaml on main does that,
+          # only for a release of the newest line. `gh release edit` leaves the mark as it is.
           if gh release view "$version" > /dev/null 2>&1; then
             echo "GitHub release '$version' already exists, updating notes and title."
             gh release edit "$version" --title "$version" --notes-file release_notes.txt
           else
             echo "GitHub release '$version' does not exist, creating it."
-            gh release create "$version" --title "$version" --notes-file release_notes.txt
+            gh release create "$version" --title "$version" --notes-file release_notes.txt --latest=false
           fi
 
       - name: Upload the CLI JAR and the error code documentation to the GitHub Release

@@ -1,0 +1,75 @@
+name: Mark a release as the latest
+
+# Points the `latest` tag of the CLI and server images and the GitHub "Latest" release at an
+# existing release. release.yaml never does either, because every maintained minor line is
+# released from its own branch and a patch for an older line can come after a newer release. Run
+# this by hand after release.yaml has succeeded for a release of the newest line, X.Y.0 or a patch
+# of it, or to point both back at the right release.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release tag to mark as the latest, for example v3.21.0"
+        required: true
+        type: string
+
+# A second run waits for the first instead of interleaving with it.
+concurrency:
+  group: mark-latest-release
+  cancel-in-progress: false
+
+env:
+  VERSION: ${{ inputs.version }}
+
+jobs:
+  images:
+    name: Point the images' latest tag at the release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Require an existing release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if ! [[ "${VERSION}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "'${VERSION}' is not a release tag of the form vX.Y.Z." >&2
+            exit 1
+          fi
+          gh release view "${VERSION}" --repo "${GITHUB_REPOSITORY}" > /dev/null
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Image tags have no `v` prefix. The tags are moved without rebuilding the images.
+      - name: Point latest at the release
+        run: |
+          set -euo pipefail
+          for image in scalardb-analytics-cli scalardb-analytics-server; do
+            docker buildx imagetools create \
+              -t "ghcr.io/scalar-labs/${image}:latest" \
+              "ghcr.io/scalar-labs/${image}:${VERSION#v}"
+          done
+
+  github-release:
+    name: Mark the GitHub release as Latest
+    # Only after the images, so a failure never leaves the mark ahead of the images' latest tag.
+    needs: images
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+
+    steps:
+      - name: Mark the release as Latest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release edit "${VERSION}" --repo "${GITHUB_REPOSITORY}" --latest
