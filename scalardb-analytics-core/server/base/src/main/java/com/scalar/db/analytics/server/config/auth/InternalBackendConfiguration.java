@@ -12,17 +12,17 @@ import com.scalar.db.analytics.auth.authn.internal.InternalCredentialRepository;
 import com.scalar.db.analytics.auth.authn.internal.InternalPasswordBackend;
 import com.scalar.db.analytics.auth.authn.internal.InternalUserDirectoryUseCase;
 import com.scalar.db.analytics.auth.authn.internal.InternalUserDirectoryUseCaseImpl;
+import com.scalar.db.analytics.auth.authn.internal.PasswordHasher;
 import com.scalar.db.analytics.auth.authz.AccessControlEntryRepository;
 import com.scalar.db.analytics.auth.authz.AuthorizationService;
 import com.scalar.db.analytics.auth.authz.RoleAssignmentRepository;
 import com.scalar.db.analytics.repository.impl.spring.transaction.SpringDataJdbcTransactionContext;
 import com.scalar.db.analytics.repository.transaction.RepositoryTransactionManager;
+import com.scalar.db.analytics.server.auth.BCryptPasswordHasher;
 import com.scalar.db.analytics.server.grpc.InternalUserDirectoryServiceImpl;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 @Configuration
 @ConditionalOnProperty(
@@ -37,17 +37,17 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 public class InternalBackendConfiguration {
 
   @Bean
-  public PasswordEncoder passwordEncoder() {
-    return new BCryptPasswordEncoder();
+  public PasswordHasher passwordHasher() {
+    return new BCryptPasswordHasher();
   }
 
   @Bean
   public PasswordAuthenticationBackend passwordAuthenticationBackend(
       InternalCredentialRepository<SpringDataJdbcTransactionContext> internalCredentialRepository,
       RepositoryTransactionManager<SpringDataJdbcTransactionContext> repositoryTransactionManager,
-      PasswordEncoder passwordEncoder) {
+      PasswordHasher passwordHasher) {
     return new InternalPasswordBackend<>(
-        internalCredentialRepository, repositoryTransactionManager, passwordEncoder);
+        internalCredentialRepository, repositoryTransactionManager, passwordHasher);
   }
 
   @Bean
@@ -59,7 +59,7 @@ public class InternalBackendConfiguration {
       RoleAssignmentRepository<SpringDataJdbcTransactionContext> roleAssignmentRepository,
       AccessTokenRepository<SpringDataJdbcTransactionContext> accessTokenRepository,
       RepositoryTransactionManager<SpringDataJdbcTransactionContext> repositoryTransactionManager,
-      PasswordEncoder passwordEncoder,
+      PasswordHasher passwordHasher,
       AuthorizationService authorizationService) {
     return new InternalUserDirectoryUseCaseImpl<>(
         authUserRepository,
@@ -69,7 +69,7 @@ public class InternalBackendConfiguration {
         roleAssignmentRepository,
         accessTokenRepository,
         repositoryTransactionManager,
-        passwordEncoder,
+        passwordHasher,
         authorizationService);
   }
 

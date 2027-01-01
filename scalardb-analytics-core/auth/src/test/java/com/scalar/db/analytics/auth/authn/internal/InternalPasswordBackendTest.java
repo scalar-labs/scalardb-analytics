@@ -22,7 +22,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 @ExtendWith(MockitoExtension.class)
 class InternalPasswordBackendTest {
@@ -31,7 +30,7 @@ class InternalPasswordBackendTest {
   private InternalCredentialRepository<RepositoryTransactionContext> internalCredentialRepository;
 
   @Mock private RepositoryTransactionManager<RepositoryTransactionContext> txManager;
-  @Mock private PasswordEncoder passwordEncoder;
+  @Mock private PasswordHasher passwordHasher;
 
   private InternalPasswordBackend<RepositoryTransactionContext> backend;
 
@@ -39,7 +38,7 @@ class InternalPasswordBackendTest {
   @BeforeEach
   void setUp() throws Exception {
     backend =
-        new InternalPasswordBackend<>(internalCredentialRepository, txManager, passwordEncoder);
+        new InternalPasswordBackend<>(internalCredentialRepository, txManager, passwordHasher);
 
     when(txManager.withTransaction(any()))
         .thenAnswer(
@@ -60,7 +59,7 @@ class InternalPasswordBackendTest {
 
     when(internalCredentialRepository.findByUsername(any(), eq(username)))
         .thenReturn(Optional.of(new InternalCredential(username, hashedPassword)));
-    when(passwordEncoder.matches(password, hashedPassword)).thenReturn(true);
+    when(passwordHasher.matches(password, hashedPassword)).thenReturn(true);
 
     BackendAuthResult result = backend.verifyCredential(username, password);
 
@@ -89,7 +88,7 @@ class InternalPasswordBackendTest {
 
     when(internalCredentialRepository.findByUsername(any(), eq(username)))
         .thenReturn(Optional.of(new InternalCredential(username, hashedPassword)));
-    when(passwordEncoder.matches(password, hashedPassword)).thenReturn(false);
+    when(passwordHasher.matches(password, hashedPassword)).thenReturn(false);
 
     assertThatThrownBy(() -> backend.verifyCredential(username, password))
         .isInstanceOf(AnalyticsException.class)

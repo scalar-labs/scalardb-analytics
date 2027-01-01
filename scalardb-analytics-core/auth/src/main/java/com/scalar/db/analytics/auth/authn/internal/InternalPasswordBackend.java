@@ -11,14 +11,13 @@ import com.scalar.db.analytics.auth.authn.BackendAuthResult;
 import com.scalar.db.analytics.auth.authn.PasswordAuthenticationBackend;
 import com.scalar.db.analytics.repository.transaction.RepositoryTransactionContext;
 import com.scalar.db.analytics.repository.transaction.RepositoryTransactionManager;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 /**
  * {@link PasswordAuthenticationBackend} implementation that verifies credentials against the
  * internal user directory.
  *
  * <p>Looks up {@link InternalCredential} by username and verifies the password using a {@link
- * PasswordEncoder}. Returns the username as the external ID on success.
+ * PasswordHasher}. Returns the username as the external ID on success.
  *
  * @param <T> the type of transaction context
  */
@@ -27,15 +26,15 @@ public class InternalPasswordBackend<T extends RepositoryTransactionContext>
 
   private final InternalCredentialRepository<T> internalCredentialRepository;
   private final RepositoryTransactionManager<T> txManager;
-  private final PasswordEncoder passwordEncoder;
+  private final PasswordHasher passwordHasher;
 
   public InternalPasswordBackend(
       InternalCredentialRepository<T> internalCredentialRepository,
       RepositoryTransactionManager<T> txManager,
-      PasswordEncoder passwordEncoder) {
+      PasswordHasher passwordHasher) {
     this.internalCredentialRepository = internalCredentialRepository;
     this.txManager = txManager;
-    this.passwordEncoder = passwordEncoder;
+    this.passwordHasher = passwordHasher;
   }
 
   @Override
@@ -48,7 +47,7 @@ public class InternalPasswordBackend<T extends RepositoryTransactionContext>
                   .orElseThrow(
                       () -> new AnalyticsException(AnalyticsErrorCode.AUTHENTICATION_FAILED));
 
-          if (!passwordEncoder.matches(password, credential.passwordHash())) {
+          if (!passwordHasher.matches(password, credential.passwordHash())) {
             throw new AnalyticsException(AnalyticsErrorCode.AUTHENTICATION_FAILED);
           }
 

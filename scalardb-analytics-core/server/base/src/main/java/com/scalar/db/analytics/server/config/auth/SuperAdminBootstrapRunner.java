@@ -11,6 +11,7 @@ import com.scalar.db.analytics.auth.authn.PasswordIdentity;
 import com.scalar.db.analytics.auth.authn.PasswordIdentityRepository;
 import com.scalar.db.analytics.auth.authn.internal.InternalCredential;
 import com.scalar.db.analytics.auth.authn.internal.InternalCredentialRepository;
+import com.scalar.db.analytics.auth.authn.internal.PasswordHasher;
 import com.scalar.db.analytics.auth.authz.BuiltInRole;
 import com.scalar.db.analytics.auth.authz.RoleAssignment;
 import com.scalar.db.analytics.auth.authz.RoleAssignmentRepository;
@@ -26,7 +27,6 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.annotation.Order;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -49,7 +49,7 @@ public class SuperAdminBootstrapRunner implements ApplicationRunner {
       internalCredentialRepository;
   private final RepositoryTransactionManager<SpringDataJdbcTransactionContext> txManager;
   private final AuthServerProperties properties;
-  private final Optional<PasswordEncoder> passwordEncoder;
+  private final Optional<PasswordHasher> passwordHasher;
 
   public SuperAdminBootstrapRunner(
       AuthzMasterDataSeeder masterDataSeeder,
@@ -61,7 +61,7 @@ public class SuperAdminBootstrapRunner implements ApplicationRunner {
           internalCredentialRepository,
       RepositoryTransactionManager<SpringDataJdbcTransactionContext> txManager,
       AuthServerProperties properties,
-      Optional<PasswordEncoder> passwordEncoder) {
+      Optional<PasswordHasher> passwordHasher) {
     this.masterDataSeeder = masterDataSeeder;
     this.roleRepository = roleRepository;
     this.roleAssignmentRepository = roleAssignmentRepository;
@@ -70,7 +70,7 @@ public class SuperAdminBootstrapRunner implements ApplicationRunner {
     this.internalCredentialRepository = internalCredentialRepository;
     this.txManager = txManager;
     this.properties = properties;
-    this.passwordEncoder = passwordEncoder;
+    this.passwordHasher = passwordHasher;
   }
 
   @Override
@@ -127,7 +127,7 @@ public class SuperAdminBootstrapRunner implements ApplicationRunner {
           // User does not exist yet — handle based on backend type.
           // We create the user directly via repositories (bypassing UseCase authorization
           // checks) because no SUPERADMIN user exists yet at bootstrap time.
-          if (internalCredentialRepository.isPresent() && passwordEncoder.isPresent()) {
+          if (internalCredentialRepository.isPresent() && passwordHasher.isPresent()) {
             String password = properties.getPassword().getInternal().getInitialAdminPassword();
             if (password == null || password.isBlank()) {
               logger.warn(
@@ -141,7 +141,7 @@ public class SuperAdminBootstrapRunner implements ApplicationRunner {
             PasswordIdentity newIdentity =
                 PasswordIdentity.create(user.getUserId(), PasswordBackendType.INTERNAL, username);
             passwordIdentityRepository.create(ctx, newIdentity);
-            String passwordHash = passwordEncoder.get().encode(password);
+            String passwordHash = passwordHasher.get().hash(password);
             internalCredentialRepository
                 .get()
                 .create(ctx, new InternalCredential(username, passwordHash));
