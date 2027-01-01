@@ -4,8 +4,6 @@
 DOCKER := docker
 DOCKERFILE := Dockerfile
 BUILD_CONTEXT := ../..
-# Platforms for multi-platform builds
-PLATFORMS ?= linux/amd64,linux/arm64
 
 # Get version from git describe, stripping any leading "v" so Docker image tags stay
 # non-v-prefixed (e.g. "3.16.0") even though git tags are v-prefixed (e.g. "v3.16.0").
@@ -35,11 +33,10 @@ tag:
 	$(DOCKER) tag $(IMAGE_LATEST) $(IMAGE_VERSIONED)
 
 # Push to GitHub Packages
+# Push only the versioned image. A release build never moves `latest` in the registry.
 .PHONY: push
 push:
 	@echo "Pushing images to GitHub Packages..."
-	@echo "Pushing: $(IMAGE_LATEST)"
-	$(DOCKER) push $(IMAGE_LATEST)
 	@if [ -n "$$(docker images -q $(IMAGE_VERSIONED) 2>/dev/null)" ]; then \
 		echo "Pushing: $(IMAGE_VERSIONED)"; \
 		$(DOCKER) push $(IMAGE_VERSIONED); \
@@ -50,19 +47,6 @@ push:
 # Build, tag and push in one command
 .PHONY: release
 release: build tag push
-
-# Build and push multi-platform images (amd64 and arm64)
-.PHONY: build-and-push-multiplatform
-build-and-push-multiplatform:
-	@echo "Building multi-platform Docker image for: $(PLATFORMS)"
-	@echo "Build context: $(BUILD_CONTEXT)"
-	$(DOCKER) buildx build \
-		--platform $(PLATFORMS) \
-		-t $(IMAGE_LATEST) \
-		-t $(IMAGE_VERSIONED) \
-		-f $(DOCKERFILE) \
-		--push \
-		$(BUILD_CONTEXT)
 
 # Show current version
 .PHONY: version
@@ -85,17 +69,11 @@ help:
 	@echo "  tag                          - Tag the latest image with git version"
 	@echo "  push                         - Push images to GitHub Packages"
 	@echo "  release                      - Build, tag, and push (complete workflow)"
-	@echo "  build-and-push-multiplatform - Build and push multi-platform images (amd64 + arm64)"
 	@echo "  version                      - Show current version information"
 	@echo "  clean                        - Remove local images"
 	@echo "  help                         - Show this help message"
 	@echo ""
-	@echo "Multi-platform builds:"
-	@echo "  make build-and-push-multiplatform                    # Builds and pushes for amd64 and arm64"
-	@echo "  make build-and-push-multiplatform PLATFORMS=linux/amd64,linux/arm64,linux/arm/v7  # Custom platforms"
-	@echo ""
 	@echo "Current configuration:"
-	@echo "  PLATFORMS: $(PLATFORMS)"
 	@echo "  VERSION: $(VERSION)"
 	@echo "  LATEST: $(IMAGE_LATEST)"
 	@echo "  VERSIONED: $(IMAGE_VERSIONED)"
