@@ -50,11 +50,13 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       # Image tags have no `v` prefix. The tags are moved without rebuilding the images.
+      # --prefer-index=false copies each manifest as it is instead of wrapping it in a new
+      # index, so latest has the same digest as the version tag.
       - name: Point latest at the release
         run: |
           set -euo pipefail
           for image in scalardb-analytics-cli scalardb-analytics-server; do
-            docker buildx imagetools create \
+            docker buildx imagetools create --prefer-index=false \
               -t "ghcr.io/scalar-labs/${image}:latest" \
               "ghcr.io/scalar-labs/${image}:${VERSION#v}"
           done
