@@ -35,6 +35,7 @@ Version locations referenced below:
 - [ ] `release/X.Y` branch created from the release commit and pushed
 - [ ] Annotated tag `vX.Y.0` created on the same commit and pushed
 - [ ] `release.yaml` succeeded for all jobs
+- [ ] `mark-latest-release.yaml` run with `vX.Y.0` — `gh workflow run mark-latest-release.yaml -f version=vX.Y.0`
 
 ### After the tag — easy to forget
 
@@ -48,8 +49,8 @@ Version locations referenced below:
 ### Verification
 
 - [ ] `scalardb-analytics-spark-all` published to Maven Central for every Spark variant (`4.0_2.13`, `4.1_2.13`, `4.2_2.13`, and `4.3_2.13`)
-- [ ] CLI and server images pushed to GHCR
-- [ ] GitHub release created with notes, the CLI JAR, and `scalardb-analytics-status-codes.mdx` attached
+- [ ] CLI and server images pushed to GHCR, and their `latest` tag points at `X.Y.0`
+- [ ] GitHub release created with notes, the CLI JAR, and `scalardb-analytics-status-codes.mdx` attached, and marked as Latest
 
 ## Patch release (X.Y.Z, Z > 0)
 
@@ -59,7 +60,7 @@ Version locations referenced below:
 - [ ] `build: release X.Y.Z` merged into `release/X.Y`, setting `VERSION` and the ScalarDB dependency to `X.Y.Z`
 - [ ] Annotated tag `vX.Y.Z` created on that commit and pushed
 - [ ] `release.yaml` succeeded for all jobs
-- [ ] If `X.Y` is not the newest line, the `latest` tag of `scalardb-analytics-cli` and `scalardb-analytics-server` points at the newest release again (until #154 is fixed)
+- [ ] If `X.Y` is the newest line, `mark-latest-release.yaml` run with `vX.Y.Z`; skipped for an older line
 - [ ] Enterprise release notified that `vX.Y.Z` is out
 - [ ] Changelog entries for the fixes are also reflected on `main` if the fixes were backported from it
 
