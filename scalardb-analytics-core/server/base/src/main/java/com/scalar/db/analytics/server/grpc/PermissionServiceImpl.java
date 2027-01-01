@@ -36,8 +36,8 @@ import com.scalar.db.analytics.grpc.generated.auth.v1.RevokePermissionByIdReques
 import com.scalar.db.analytics.grpc.generated.auth.v1.RevokePermissionByIdResponse;
 import com.scalar.db.analytics.grpc.generated.auth.v1.RevokeTablePermissionRequest;
 import com.scalar.db.analytics.grpc.generated.auth.v1.RevokeTablePermissionResponse;
+import com.scalar.db.analytics.physicalcatalog.PermissionUseCase;
 import com.scalar.db.analytics.server.grpc.mapper.auth.PermissionMapper;
-import com.scalar.db.analytics.usecase.authz.PermissionUseCase;
 import java.util.List;
 import java.util.UUID;
 

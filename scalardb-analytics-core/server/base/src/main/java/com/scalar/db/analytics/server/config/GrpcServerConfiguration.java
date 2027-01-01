@@ -4,16 +4,16 @@
  */
 package com.scalar.db.analytics.server.config;
 
+import com.scalar.db.analytics.physicalcatalog.CatalogUseCase;
+import com.scalar.db.analytics.physicalcatalog.DataSourceUseCase;
+import com.scalar.db.analytics.physicalcatalog.NamespaceUseCase;
+import com.scalar.db.analytics.physicalcatalog.TableUseCase;
 import com.scalar.db.analytics.server.config.auth.AuthServerProperties;
 import com.scalar.db.analytics.server.grpc.CatalogServiceImpl;
 import com.scalar.db.analytics.server.grpc.DataSourceServiceImpl;
 import com.scalar.db.analytics.server.grpc.HealthService;
 import com.scalar.db.analytics.server.grpc.NamespaceServiceImpl;
 import com.scalar.db.analytics.server.grpc.TableServiceImpl;
-import com.scalar.db.analytics.usecase.CatalogUseCase;
-import com.scalar.db.analytics.usecase.DataSourceUseCase;
-import com.scalar.db.analytics.usecase.NamespaceUseCase;
-import com.scalar.db.analytics.usecase.TableUseCase;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

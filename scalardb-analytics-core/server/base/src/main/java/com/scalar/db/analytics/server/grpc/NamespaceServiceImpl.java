@@ -12,7 +12,7 @@ import com.scalar.db.analytics.grpc.generated.namespace.v1.ListNamespacesRequest
 import com.scalar.db.analytics.grpc.generated.namespace.v1.ListNamespacesResponse;
 import com.scalar.db.analytics.grpc.generated.namespace.v1.NamespaceServiceGrpc.NamespaceServiceImplBase;
 import com.scalar.db.analytics.grpc.mapper.namespace.NamespaceMapper;
-import com.scalar.db.analytics.usecase.NamespaceUseCase;
+import com.scalar.db.analytics.physicalcatalog.NamespaceUseCase;
 import io.grpc.stub.StreamObserver;
 import java.util.UUID;
 
